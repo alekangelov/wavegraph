@@ -123,7 +123,9 @@ func _wavetable() -> void:
 		if pos == 0.0:
 			check("position 0 is the sine", absf(crest - 1.414) < 0.12, "crest %.2f" % crest)
 		else:
-			check("position 1 is the square", crest < 1.15, "crest %.2f" % crest)
+			# The table plays band-limited (mip levels), so the square carries
+			# its Gibbs overshoot (crest about 1.18; a sine is 1.41).
+			check("position 1 is the square", crest < 1.25, "crest %.2f" % crest)
 
 
 func _lfo_adsr_follower() -> void:

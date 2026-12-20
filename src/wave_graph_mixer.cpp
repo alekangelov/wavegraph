@@ -216,7 +216,11 @@ void WaveGraphMixSettings::_bind_methods() {
 WaveGraphMixer *WaveGraphMixer::singleton = nullptr;
 
 WaveGraphMixer::WaveGraphMixer() {
-	singleton = this;
+	// The first one is the engine singleton (register_types); others (the
+	// editor's doc generator instantiates every class) must not take its place.
+	if (!singleton) {
+		singleton = this;
+	}
 }
 
 WaveGraphMixer::~WaveGraphMixer() {

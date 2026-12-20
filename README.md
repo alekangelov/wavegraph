@@ -25,6 +25,7 @@ Copy `addons/wavegraph/` from a release (bridge and runtime binaries side by sid
 - Assign a `.wavegraph` file to any `AudioStreamPlayer` (2D/3D too). Graph inputs appear as `parameters/<name>`; fire triggers with `get_stream_playback().fire("name")` or graph-wide with `WaveGraph.fire("name")`.
 - `.wavemusic` files are `WaveGraphMusic` streams: `set_state()`, `play_stinger()`, and the `beat`, `bar`, `marker`, `state_changed` signals.
 - `WaveGraphMixer` (singleton) runs snapshots, duck rules, voice categories and HDR on Godot's buses.
+- **Sound banks** (`.wgbank`, built with WaveGraph's bank builder for one platform and mix rate): `WaveGraph.load_bank(path)` returns `{ "res://name.wavegraph": WaveGraph }`, streams you assign to players like any graph (inputs, triggers, mixing); they have no document, so they can't be edited or live-patched. Clips can be held compressed or streamed from the bank file, so a bank must be a file on disk: in an exported game ship it next to the executable, not inside the `.pck`. `WaveGraph.get_memory_stats()` reports bytes and budgets per category (decoded, compressed, stream heads, stream buffers, readers, banks) and stream counters (starvations, refusals); `set_memory_budget()` and `set_load_policy()` set budgets and how clips without their own setting are held.
 - Author in **WaveGraph Studio**: double-click a `.wavegraph` or `.wavemusic` file, use the inspector's **Open in WaveGraph Studio** button, or **Project > Tools > Open in WaveGraph Studio**. Set Studio's location in **Editor Settings > WaveGraph > Studio > Path** (or the `WAVEGRAPH_STUDIO` environment variable) if it isn't in the default install folder. The inspector shows a read-only summary of a graph (inputs, diagnostics).
 
 If the runtime library is missing, or its API version doesn't match the bridge, the addon registers nothing and prints why.
@@ -56,6 +57,7 @@ Options: `GODOT_CPP=<path>`, `WG_SDK=<folder holding wavegraph/wg.h>` (default `
 - **Music:** `wg_music_*` (document and runtime state through `wg_music_call`), `wg_music_voice_*`, `wg_music_render`; beat and marker events come from `poll`.
 - **Mixing:** voice registry calls through `wg_runtime_call` (`mix_set_category`, `mix_stats`, ...), `wg_duck_update`, `wg_hdr_update`, `wg_mix_blend_bus_level`.
 - **Captions, audit:** `wg_caption_pop`, `wg_mix_stats_get`, `wg_audit_*`.
+- **Banks, streaming, memory:** `wg_bank_load`, `wg_bank_graph` (a `wg_graph` that plays the bank's program), `wg_memory_stats_get`, `wg_memory_set_budget`, `wg_stream_configure`; a host calls `wg_stream_shutdown()` before the library goes away (the bridge does at extension shutdown).
 - **Node packs:** a GDExtension pack registers a `WaveGraphPack...` singleton whose `get_wavegraph_pack()` returns the address of its `WGPack` (`include/wavegraph/wavegraph_sdk.h`); the bridge hands every such pack to the runtime (`wg_host.list_packs`).
 
 ### Typed JSON

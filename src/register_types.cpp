@@ -114,6 +114,9 @@ static void uninitialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	wavemusic_saver.unref();
 	wgb::clear_host_cache();
 	// The runtime itself stays: resources still alive at exit release into it.
+	// Its streaming I/O thread doesn't: it would otherwise still run when the
+	// library is torn down at process exit.
+	wgapi.wg_stream_shutdown();
 }
 
 // Main-loop callbacks: the Live Link TCP endpoint of debug games starts once

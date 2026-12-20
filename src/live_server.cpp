@@ -131,6 +131,9 @@ Dictionary stats(Client *p_client, const Dictionary &p_request) {
 		d["memory_static_max"] = perf->get_monitor(Performance::MEMORY_STATIC_MAX);
 	}
 	d["recording"] = live_link::recording();
+	// Clip storage, streams and banks: bytes and budgets per category, stream
+	// counters (starvations, refusals).
+	d["memory"] = wgb::runtime_call("memory_stats");
 
 	// Voice registry: counts, categories and the live voices (from the runtime).
 	const Dictionary registry = wgb::runtime_call("registry_snapshot", wgb::args(VOICE_LIST_MAX));

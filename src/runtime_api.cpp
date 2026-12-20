@@ -172,6 +172,9 @@ void unload_runtime() {
 	if (runtime) {
 		wgapi.wg_runtime_destroy(runtime);
 		runtime = nullptr;
+		// The streaming I/O thread runs code from the runtime library: stop it
+		// before the library can go away (process exit, extension unload).
+		wgapi.wg_stream_shutdown();
 	}
 	// The library stays mapped: objects Godot frees after this point (and the
 	// audio thread) may still call into it at exit.

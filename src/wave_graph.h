@@ -67,6 +67,7 @@ class WaveGraph : public AudioStream {
 	wg_graph *handle = nullptr;
 
 	void _sync() const; // resource path and mix rate into the runtime
+	void _adopt(wg_graph *p_handle); // replaces the document graph (bank graphs)
 
 protected:
 	static void _bind_methods();
@@ -170,6 +171,11 @@ public:
 	static Array get_node_packs();
 	static Dictionary get_mix_stats();
 	static void reset_mix_stats();
+	static Dictionary load_bank(const String &p_path);
+	static Dictionary get_memory_stats();
+	static void reset_memory_stats();
+	static void set_memory_budget(const String &p_category, int64_t p_bytes);
+	static bool set_load_policy(const Dictionary &p_policy);
 	static void set_audit_force_allocation(bool p_enabled);
 
 	Ref<AudioStreamPlayback> _instantiate_playback() const override;

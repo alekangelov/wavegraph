@@ -18,6 +18,8 @@
 ^ERROR: A segment has at most 1024 tempo points\.$
 # step30_workflow: "bounce refuses a graph that can't play".
 ^ERROR: The graph can't play, so it can't be bounced\.$
+# step43_banks: a bank for another mix rate and a missing bank are refused.
+^ERROR: WaveGraph: can't load the bank res://tests/fixtures/banks/(tone_(44100|48000)|none)\.wgbank: 
 # Test node pack (tools/test_pack): its bad-ABI pack must be refused, which
 # WaveGraph reports once per process when it first reads the catalog.
 ^ERROR: WaveGraph: node pack WaveGraphPackTestBadAbi was built for SDK version [0-9]+; this WaveGraph uses [0-9]+\. Update the pack\.$

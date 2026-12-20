@@ -7,12 +7,12 @@
 #   scons platform=linux target=template_release
 #
 # Inputs (environment variables or scons arguments):
-#   GODOT_CPP   path to godot-cpp (default: ../core/godot-cpp in the WaveGraph
-#               Pro checkout, or ./godot-cpp in the public bridge repository)
-#   WG_SDK      folder holding wavegraph/wg.h (default: ../core/include, or
-#               ./sdk/include in the public bridge repository)
+#   GODOT_CPP   path to godot-cpp (default: ./godot-cpp, or
+#               ../wavegraph-pro/core/godot-cpp next to a WaveGraph Pro checkout)
+#   WG_SDK      folder holding wavegraph/wg.h (default: ./include)
 #   audit=yes   counts allocations in the bridge's audio callbacks too (tests;
 #               needs a runtime built with -DWG_AUDIT=ON)
+#   bin_dir=D   where the library goes (default: demo/addons/wavegraph/bin)
 # The library lands in demo/addons/wavegraph/bin/ (the addon) next to the
 # runtime library.
 import os
@@ -40,7 +40,7 @@ if env["platform"] in ("linux", "android", "macos", "ios"):
     env.Append(LIBS=["dl"])
 
 sources = Glob("src/*.cpp")
-bin_dir = "demo/addons/wavegraph/bin"
+bin_dir = ARGUMENTS.get("bin_dir", "demo/addons/wavegraph/bin")
 
 if env["platform"] == "macos":
     library = env.SharedLibrary(

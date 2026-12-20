@@ -377,6 +377,66 @@ WG_API void wg_audit_scope_end(void);
 WG_API int32_t wg_audit_scope_active(void);
 
 /* ------------------------------------------------------------------------ */
+/* Banks, streaming and memory (closed runtime docs: core/docs/streaming.md)
+ *
+ * A bank (.wgbank, built offline with `wgtool bank build`) holds compiled
+ * graphs and their clips for one platform and mix rate. Loading one needs no
+ * document parser or compiler. Graphs from a bank play like any graph
+ * (wg_voice_*); they have no document, so editing calls change nothing.
+ * Clips can be decoded, compressed in memory (PCM16, ADPCM) or streamed by
+ * the runtime's I/O thread with a resident head; the audio thread never
+ * waits for a stream (a late block plays as silence and counts as a
+ * starvation). These functions are additions to API version 1. */
+
+typedef struct wg_bank wg_bank; /* a loaded bank; its graphs keep what they use alive */
+
+/* Memory categories (wg_memory_stats.bytes and .budget, wg_memory_set_budget). */
+enum {
+	WG_MEM_DECODED = 0, /* float clips */
+	WG_MEM_COMPRESSED = 1, /* PCM16 / ADPCM clips in memory */
+	WG_MEM_STREAM_RESIDENT = 2, /* resident heads of streamed clips */
+	WG_MEM_STREAM_BUFFERS = 3, /* stream ring buffers */
+	WG_MEM_READERS = 4, /* per-voice decode scratch */
+	WG_MEM_BANK = 5, /* bank programs and tables */
+	WG_MEM_COUNT = 6,
+};
+
+typedef struct wg_memory_stats {
+	uint32_t struct_size; /* sizeof(wg_memory_stats), set by the caller */
+	int64_t bytes[WG_MEM_COUNT];
+	int64_t budget[WG_MEM_COUNT]; /* 0: none */
+	int32_t streams_active;
+	int32_t streams_max;
+	uint64_t streams_started;
+	uint64_t stream_refusals; /* no free stream: the clip played its resident head only */
+	uint64_t starvations; /* blocks that arrived late (played as silence) */
+	uint64_t blocks_read; /* by the I/O thread */
+	uint64_t bytes_read;
+	uint64_t blocks_decoded; /* by voices */
+	uint64_t decode_ns; /* decode time, while timing is on (wg_runtime_call "memory_timing") */
+} wg_memory_stats;
+
+/* Loads a bank built for the runtime's mix rate. NULL with an error text on
+ * failure (missing, damaged, other rate, over a memory budget). */
+WG_API wg_bank *wg_bank_load(wg_runtime *rt, const char *path, wg_text *r_error);
+WG_API void wg_bank_release(wg_bank *bank);
+WG_API int32_t wg_bank_graph_count(const wg_bank *bank);
+WG_API void wg_bank_graph_name(const wg_bank *bank, int32_t index, wg_text *r_name); /* res:// path */
+/* A new graph handle (release with wg_graph_release) for the bank's graph
+ * named name (its res:// path), or NULL. */
+WG_API wg_graph *wg_bank_graph(wg_bank *bank, const char *name, void *object_user);
+/* Any thread. */
+WG_API void wg_memory_stats_get(wg_memory_stats *r_stats);
+WG_API void wg_memory_stats_reset(void); /* the counters, not the bytes */
+/* Budgets are checked when clips and banks load, never while mixing. 0: none. */
+WG_API void wg_memory_set_budget(int32_t category, int64_t bytes);
+/* Simultaneous streams and ring depth per stream (blocks of 256 frames).
+ * WG_ERR_UNAVAILABLE while any stream plays. */
+WG_API int32_t wg_stream_configure(int32_t max_streams, int32_t ring_blocks);
+/* Stops the I/O thread; a host calls it before unloading the library. */
+WG_API void wg_stream_shutdown(void);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -483,7 +543,17 @@ WG_API int32_t wg_audit_scope_active(void);
 	X(void, wg_audit_note_allocation, (void)) \
 	X(void, wg_audit_scope_begin, (void)) \
 	X(void, wg_audit_scope_end, (void)) \
-	X(int32_t, wg_audit_scope_active, (void))
+	X(int32_t, wg_audit_scope_active, (void)) \
+	X(wg_bank *, wg_bank_load, (wg_runtime *, const char *, wg_text *)) \
+	X(void, wg_bank_release, (wg_bank *)) \
+	X(int32_t, wg_bank_graph_count, (const wg_bank *)) \
+	X(void, wg_bank_graph_name, (const wg_bank *, int32_t, wg_text *)) \
+	X(wg_graph *, wg_bank_graph, (wg_bank *, const char *, void *)) \
+	X(void, wg_memory_stats_get, (wg_memory_stats *)) \
+	X(void, wg_memory_stats_reset, (void)) \
+	X(void, wg_memory_set_budget, (int32_t, int64_t)) \
+	X(int32_t, wg_stream_configure, (int32_t, int32_t)) \
+	X(void, wg_stream_shutdown, (void))
 
 #ifdef __cplusplus
 }

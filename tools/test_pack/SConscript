@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Builds the WaveGraph test node pack (tests only, never shipped) into
+# demo/addons/wavegraph_testpack/. Enabled with `scons testpack=yes`, so it
+# shares the bridge's godot-cpp build.
+Import("env")
+
+pack_env = env.Clone()
+out_dir = "#demo/addons/wavegraph_testpack"
+
+library = pack_env.SharedLibrary(
+    "{}/bin/libwavegraph_testpack{}{}".format(out_dir, env["suffix"], env["SHLIBSUFFIX"]),
+    source=["test_pack.cpp"],
+)
+gdextension = pack_env.Command(
+    "{}/wavegraph_testpack.gdextension".format(out_dir),
+    "wavegraph_testpack.gdextension",
+    Copy("$TARGET", "$SOURCE"),
+)
+pack_env.NoCache(library)
+Default(library, gdextension)

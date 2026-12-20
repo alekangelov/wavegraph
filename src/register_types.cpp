@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: Apache-2.0
+// WaveGraph Godot bridge — extension entry point. Loads the WaveGraph runtime
+// first; without a matching runtime nothing is registered and the reason is
+// printed once.
+
+#include "host.h"
+#include "live_link.h"
+#include "live_server.h"
+#include "reference_graph.h"
+#include "runtime_api.h"
+#include "wave_graph.h"
+#include "wave_graph_captions.h"
+#include "wave_graph_mixer.h"
+#include "wave_graph_music.h"
+
+#include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
+#include <godot_cpp/classes/resource_loader.hpp>
+#include <godot_cpp/classes/resource_saver.hpp>
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/defs.hpp>
+#include <godot_cpp/godot.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+
+#include <gdextension_interface.h>
+
+using namespace godot;
+
+static Ref<ResourceFormatLoaderWaveGraph> wavegraph_loader;
+static Ref<ResourceFormatSaverWaveGraph> wavegraph_saver;
+static WaveGraphMixer *wavegraph_mixer = nullptr;
+static Ref<ResourceFormatLoaderWaveGraphMusic> wavemusic_loader;
+static Ref<ResourceFormatSaverWaveGraphMusic> wavemusic_saver;
+static bool registered = false;
+
+static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
+	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
+		return; // initialized from CORE only so the main-loop callbacks register
+	}
+	String error;
+	if (!wgb::load_runtime(error)) {
+		UtilityFunctions::push_error(error);
+		return;
+	}
+	registered = true;
+	GDREGISTER_CLASS(WaveGraphPlayback);
+	GDREGISTER_CLASS(WaveGraph);
+	GDREGISTER_CLASS(WaveGraphReferencePlayback);
+	GDREGISTER_CLASS(WaveGraphReference);
+	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraph);
+	GDREGISTER_CLASS(ResourceFormatSaverWaveGraph);
+	GDREGISTER_CLASS(WaveGraphMixSnapshot);
+	GDREGISTER_CLASS(WaveGraphDuckRule);
+	GDREGISTER_CLASS(WaveGraphMixSettings);
+	GDREGISTER_CLASS(WaveGraphMixer);
+
+	wavegraph_mixer = memnew(WaveGraphMixer);
+	Engine::get_singleton()->register_singleton("WaveGraphMixer", wavegraph_mixer);
+	GDREGISTER_CLASS(WaveGraphCaptions);
+	WaveGraphCaptions::create_singleton();
+	GDREGISTER_CLASS(WaveGraphMusicPlayback);
+	GDREGISTER_CLASS(WaveGraphMusic);
+	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraphMusic);
+	GDREGISTER_CLASS(ResourceFormatSaverWaveGraphMusic);
+
+	wavegraph_loader.instantiate();
+	ResourceLoader::get_singleton()->add_resource_format_loader(wavegraph_loader, true);
+	wavegraph_saver.instantiate();
+	ResourceSaver::get_singleton()->add_resource_format_saver(wavegraph_saver, true);
+	wavemusic_loader.instantiate();
+	ResourceLoader::get_singleton()->add_resource_format_loader(wavemusic_loader, true);
+	wavemusic_saver.instantiate();
+	ResourceSaver::get_singleton()->add_resource_format_saver(wavemusic_saver, true);
+
+	live_server::register_settings();
+	// The project's mix settings (categories, duck rules, HDR), applied when
+	// the game starts. Not in the editor: its buses stay as authored.
+	ProjectSettings *ps = ProjectSettings::get_singleton();
+	const String mix_key = "wavegraph/mixing/settings";
+	if (!ps->has_setting(mix_key)) {
+		ps->set_setting(mix_key, "res://wavegraph_mix.tres");
+	}
+	ps->set_initial_value(mix_key, "res://wavegraph_mix.tres");
+	Dictionary info;
+	info["name"] = mix_key;
+	info["type"] = Variant::STRING;
+	info["hint"] = PROPERTY_HINT_FILE;
+	info["hint_string"] = "*.tres,*.res";
+	ps->add_property_info(info);
+	if (!Engine::get_singleton()->is_editor_hint()) {
+		wavegraph_mixer->apply_project_settings();
+	}
+}
+
+static void uninitialize_wavegraph_module(ModuleInitializationLevel p_level) {
+	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE || !registered) {
+		return;
+	}
+	live_server::shutdown();
+	live_link::shutdown();
+	ResourceLoader::get_singleton()->remove_resource_format_loader(wavegraph_loader);
+	wavegraph_loader.unref();
+	ResourceSaver::get_singleton()->remove_resource_format_saver(wavegraph_saver);
+	wavegraph_saver.unref();
+	if (wavegraph_mixer) {
+		Engine::get_singleton()->unregister_singleton("WaveGraphMixer");
+		memdelete(wavegraph_mixer);
+		wavegraph_mixer = nullptr;
+	}
+	WaveGraphCaptions::free_singleton();
+	ResourceLoader::get_singleton()->remove_resource_format_loader(wavemusic_loader);
+	wavemusic_loader.unref();
+	ResourceSaver::get_singleton()->remove_resource_format_saver(wavemusic_saver);
+	wavemusic_saver.unref();
+	wgb::clear_host_cache();
+	// The runtime itself stays: resources still alive at exit release into it.
+}
+
+// Main-loop callbacks: the Live Link TCP endpoint of debug games starts once
+// the game is up (before any graph plays) and is polled every frame on the
+// main thread. Release exports never listen.
+static void wavegraph_startup() {
+	if (registered) {
+		live_server::startup();
+	}
+}
+
+static void wavegraph_frame() {
+	if (registered) {
+		live_server::frame();
+	}
+}
+
+static void wavegraph_shutdown() {
+	if (registered) {
+		live_server::shutdown();
+	}
+}
+
+extern "C" {
+GDExtensionBool GDE_EXPORT wavegraph_library_init(GDExtensionInterfaceGetProcAddress p_get_proc_address, GDExtensionClassLibraryPtr p_library, GDExtensionInitialization *r_initialization) {
+	godot::GDExtensionBinding::InitObject init_obj(p_get_proc_address, p_library, r_initialization);
+
+	init_obj.register_initializer(initialize_wavegraph_module);
+	init_obj.register_terminator(uninitialize_wavegraph_module);
+	init_obj.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_CORE);
+	init_obj.register_startup_callback(&wavegraph_startup);
+	init_obj.register_frame_callback(&wavegraph_frame);
+	init_obj.register_shutdown_callback(&wavegraph_shutdown);
+
+	return init_obj.init();
+}
+}

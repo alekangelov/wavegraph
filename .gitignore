@@ -22,3 +22,12 @@ override.cfg
 .vscode/
 .vs/
 .claude/
+
+# Local inputs: godot-cpp checkout, installed packs and test packs
+/godot-cpp/
+demo/addons/wavegraph_pro/
+demo/addons/wavegraph_testpack/
+
+# Not part of the bridge (local media tooling)
+demo/tools/media/
+dist/

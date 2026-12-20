@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: Apache-2.0
+// WaveGraph Godot bridge — game mixing on top of Godot's buses: snapshots, ducking rules,
+// voice categories (limits and stealing), virtual voices and HDR.
+// Guide: docs/mixing.md. The mix logic (voice registry, duck envelopes, HDR,
+// snapshot blending) runs in the WaveGraph runtime.
+//
+// Everything here runs on the main thread. The audio thread only sees the
+// voice registry (mix_registry.h): atomics the mixer writes (category gains,
+// the virtual threshold, per-voice audibility) and voices read.
+
+#pragma once
+
+#include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/classes/resource.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
+
+#include "runtime_api.h"
+
+#include <map>
+#include <vector>
+
+namespace godot {
+
+// A mix state: bus volumes, mutes, effect enables and effect parameters.
+// buses = { "Music": { "volume_db": -12.0, "mute": false,
+//                       "effects": { 0: { "enabled": true, "cutoff_hz": 600.0 } } } }
+// A snapshot only touches what it names; everything else keeps its value.
+class WaveGraphMixSnapshot : public Resource {
+	GDCLASS(WaveGraphMixSnapshot, Resource)
+
+	Dictionary buses;
+
+	Dictionary _bus(const String &p_bus);
+
+protected:
+	static void _bind_methods();
+
+public:
+	void set_buses(const Dictionary &p_buses);
+	Dictionary get_buses() const;
+
+	void set_bus_volume_db(const String &p_bus, float p_db);
+	void set_bus_mute(const String &p_bus, bool p_mute);
+	void set_effect_enabled(const String &p_bus, int32_t p_effect, bool p_enabled);
+	void set_effect_parameter(const String &p_bus, int32_t p_effect, const String &p_parameter, float p_value);
+	void clear_bus(const String &p_bus);
+	PackedStringArray get_bus_names() const;
+};
+
+// Ducking: while the trigger (a bus's peak level, or the loudest voice of a
+// voice category) is above threshold_db, the target buses move down by
+// amount_db over attack_ms; they come back over release_ms after hold_ms.
+class WaveGraphDuckRule : public Resource {
+	GDCLASS(WaveGraphDuckRule, Resource)
+
+	String trigger_bus;
+	String trigger_category;
+	PackedStringArray target_buses;
+	float amount_db = -12.0f;
+	float threshold_db = -40.0f;
+	float attack_ms = 50.0f;
+	float release_ms = 500.0f;
+	float hold_ms = 150.0f;
+
+protected:
+	static void _bind_methods();
+
+public:
+	void set_trigger_bus(const String &p_bus) { trigger_bus = p_bus; }
+	String get_trigger_bus() const { return trigger_bus; }
+	void set_trigger_category(const String &p_category) { trigger_category = p_category; }
+	String get_trigger_category() const { return trigger_category; }
+	void set_target_buses(const PackedStringArray &p_buses) { target_buses = p_buses; }
+	PackedStringArray get_target_buses() const { return target_buses; }
+	void set_amount_db(float p_db) { amount_db = p_db; }
+	float get_amount_db() const { return amount_db; }
+	void set_threshold_db(float p_db) { threshold_db = p_db; }
+	float get_threshold_db() const { return threshold_db; }
+	void set_attack_ms(float p_ms) { attack_ms = p_ms; }
+	float get_attack_ms() const { return attack_ms; }
+	void set_release_ms(float p_ms) { release_ms = p_ms; }
+	float get_release_ms() const { return release_ms; }
+	void set_hold_ms(float p_ms) { hold_ms = p_ms; }
+	float get_hold_ms() const { return hold_ms; }
+};
+
+// The project's mix setup, saved as a .tres: voice categories (limits, steal
+// policies, HDR priorities), the duck rules that run from the start, the
+// virtual voice threshold and HDR. WaveGraphMixer applies the file named by
+// the project setting wavegraph/mixing/settings (default
+// res://wavegraph_mix.tres) when the game starts; WaveGraph Studio edits it.
+class WaveGraphMixSettings : public Resource {
+	GDCLASS(WaveGraphMixSettings, Resource)
+
+	Dictionary categories; // name -> { max_voices, steal, hdr_priority, bus }
+	PackedStringArray duck_rules; // res:// paths of WaveGraphDuckRule files
+	float virtual_threshold_db = -60.0f;
+	bool hdr_enabled = false;
+	float hdr_window_db = 30.0f;
+	float hdr_ratio = 0.5f;
+	float hdr_release_db_per_second = 15.0f;
+	String loudness_platform;
+	float loudness_target_lufs = -23.0f;
+	float loudness_tolerance_lu = 1.0f;
+
+protected:
+	static void _bind_methods();
+
+public:
+	void set_categories(const Dictionary &p_categories) { categories = p_categories; }
+	Dictionary get_categories() const { return categories; }
+	void set_duck_rules(const PackedStringArray &p_paths) { duck_rules = p_paths; }
+	PackedStringArray get_duck_rules() const { return duck_rules; }
+	void set_virtual_threshold_db(float p_db) { virtual_threshold_db = p_db; }
+	float get_virtual_threshold_db() const { return virtual_threshold_db; }
+	void set_hdr_enabled(bool p_enabled) { hdr_enabled = p_enabled; }
+	bool get_hdr_enabled() const { return hdr_enabled; }
+	void set_hdr_window_db(float p_db) { hdr_window_db = p_db; }
+	float get_hdr_window_db() const { return hdr_window_db; }
+	void set_hdr_ratio(float p_ratio) { hdr_ratio = p_ratio; }
+	float get_hdr_ratio() const { return hdr_ratio; }
+	void set_hdr_release_db_per_second(float p_db) { hdr_release_db_per_second = p_db; }
+	float get_hdr_release_db_per_second() const { return hdr_release_db_per_second; }
+	void set_loudness_platform(const String &p_platform) { loudness_platform = p_platform; }
+	String get_loudness_platform() const { return loudness_platform; }
+	void set_loudness_target_lufs(float p_lufs) { loudness_target_lufs = p_lufs; }
+	float get_loudness_target_lufs() const { return loudness_target_lufs; }
+	void set_loudness_tolerance_lu(float p_lu) { loudness_tolerance_lu = p_lu; }
+	float get_loudness_tolerance_lu() const { return loudness_tolerance_lu; }
+};
+
+class WaveGraphMixer : public Object {
+	GDCLASS(WaveGraphMixer, Object)
+
+	static WaveGraphMixer *singleton;
+
+	struct SnapshotEntry {
+		Ref<WaveGraphMixSnapshot> snapshot;
+		int32_t priority = 0;
+		uint64_t seq = 0;
+		float fade = 0.0f; // 0..1, the push/pop fade
+		float fade_target = 1.0f;
+		float fade_rate = 0.0f; // per second; 0 = instant
+		float blend = 1.0f; // 0..1, set_snapshot_weight
+		float blend_target = 1.0f;
+		float blend_rate = 0.0f;
+		float weight() const { return fade * blend; }
+	};
+	std::vector<SnapshotEntry> snapshots;
+	uint64_t next_seq = 0;
+
+	struct DuckState {
+		Ref<WaveGraphDuckRule> rule;
+		wg_duck_state envelope = { 0.0f, 0.0f, -200.0f };
+	};
+	std::vector<DuckState> ducks;
+
+	struct ParamState {
+		double base = 0.0;
+		double written = 0.0;
+		bool has_written = false;
+	};
+	struct BusState {
+		float base_db = 0.0f;
+		bool base_mute = false;
+		float written_db = 0.0f;
+		bool written_mute = false;
+		bool has_written = false;
+		int32_t index = -1; // bus index when last written (a renamed bus is restored through it)
+		std::map<int32_t, ParamState> enabled; // per effect index (0/1)
+		std::map<std::pair<int32_t, String>, ParamState> params;
+	};
+	std::map<String, BusState> buses;
+
+	struct PlayerRef {
+		uint64_t id = 0;
+	};
+	std::vector<PlayerRef> players;
+
+	// HDR
+	bool hdr_enabled = false;
+	float hdr_window_db = 30.0f;
+	float hdr_release_db_per_second = 15.0f;
+	float hdr_ratio = 0.5f;
+	float hdr_top_db = -200.0f;
+	std::vector<Ref<WaveGraphDuckRule>> settings_rules; // added by apply_settings()
+
+	bool auto_update = true;
+	bool hooked = false;
+	uint64_t last_ticks_usec = 0;
+
+	SnapshotEntry *_find(const Ref<WaveGraphMixSnapshot> &p_snapshot);
+	void _ensure_hooked();
+	void _on_process_frame();
+	void _on_tree_exiting();
+	void _update_players();
+	void _update_ducks(float p_delta);
+	void _update_hdr(float p_delta);
+	void _apply_buses();
+	static void _restore_bus(int32_t p_index, BusState &p_state);
+	std::vector<const SnapshotEntry *> _ordered() const;
+
+protected:
+	static void _bind_methods();
+
+public:
+	static WaveGraphMixer *get_singleton() { return singleton; }
+	static WaveGraphMixer *get_singleton_object();
+	WaveGraphMixer();
+	~WaveGraphMixer();
+
+	// Snapshots
+	void push_snapshot(const Ref<WaveGraphMixSnapshot> &p_snapshot, float p_fade_ms, int32_t p_priority);
+	void pop_snapshot(const Ref<WaveGraphMixSnapshot> &p_snapshot, float p_fade_ms);
+	void set_snapshot_weight(const Ref<WaveGraphMixSnapshot> &p_snapshot, float p_weight, float p_fade_ms);
+	float get_snapshot_weight(const Ref<WaveGraphMixSnapshot> &p_snapshot) const;
+	bool is_snapshot_active(const Ref<WaveGraphMixSnapshot> &p_snapshot) const;
+	TypedArray<WaveGraphMixSnapshot> get_active_snapshots() const;
+	void clear_snapshots(float p_fade_ms);
+
+	// Ducking
+	void add_duck_rule(const Ref<WaveGraphDuckRule> &p_rule);
+	void remove_duck_rule(const Ref<WaveGraphDuckRule> &p_rule);
+	float get_duck_db(const Ref<WaveGraphDuckRule> &p_rule) const;
+
+	// Voice categories
+	void set_category(const String &p_category, const Dictionary &p_config);
+	Dictionary get_category(const String &p_category) const;
+	int32_t get_category_voice_count(const String &p_category) const;
+	float get_category_gain_db(const String &p_category) const;
+	int32_t get_voice_count() const;
+	int32_t get_virtual_voice_count() const;
+	void set_virtual_threshold_db(float p_db);
+	float get_virtual_threshold_db() const;
+
+	// Players whose volume, bus and distance feed virtual voices and stealing.
+	void track_player(Node *p_player);
+	void untrack_player(Node *p_player);
+
+	// HDR
+	void set_hdr_enabled(bool p_enabled);
+	bool get_hdr_enabled() const { return hdr_enabled; }
+	void set_hdr_window_db(float p_db) { hdr_window_db = p_db; }
+	float get_hdr_window_db() const { return hdr_window_db; }
+	void set_hdr_release_db_per_second(float p_db) { hdr_release_db_per_second = p_db; }
+	float get_hdr_release_db_per_second() const { return hdr_release_db_per_second; }
+	void set_hdr_ratio(float p_ratio) { hdr_ratio = p_ratio; }
+	float get_hdr_ratio() const { return hdr_ratio; }
+	float get_hdr_top_db() const { return hdr_top_db; }
+
+	// Mix settings: categories, virtual threshold, HDR and duck rules. Rules a
+	// previous apply_settings() added are removed first.
+	void apply_settings(const Ref<WaveGraphMixSettings> &p_settings);
+	// Applies the file named by wavegraph/mixing/settings, when it exists.
+	// Runs once at startup; returns true when a file was applied.
+	bool apply_project_settings();
+
+	// Bus control
+	void release_bus(const String &p_bus); // restores the bus and stops controlling it
+	void reset(); // drops every snapshot, rule and category setting; restores buses
+
+	void set_auto_update(bool p_enabled);
+	bool get_auto_update() const { return auto_update; }
+	void update(float p_delta);
+	Dictionary get_stats() const;
+};
+
+} // namespace godot

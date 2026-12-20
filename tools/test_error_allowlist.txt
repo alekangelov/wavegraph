@@ -1,0 +1,39 @@
+# Engine ERROR: lines that tests trigger on purpose, or that Godot prints as
+# harmless noise. tools/run_tests.sh fails any test that prints an ERROR: line
+# matching none of these (extended regex, one per line; # starts a comment).
+# SCRIPT ERROR and Parse Error lines can't be allow-listed: they always fail.
+# Keep each pattern as narrow as possible and say why it's here.
+
+# --- Refusals the tests check on purpose ---
+# step2_wav, step5_fixed_graph: an AudioStreamGenerator isn't a finite clip.
+^ERROR: WaveGraphReference surface [0-9]+ clip [0-9]+: <unnamed AudioStreamGenerator>: not a finite clip
+# step9_format: "rejects broken text" parses "{ not json".
+^ERROR: WaveGraph: can't parse file, line [0-9]+: Expected key$
+# step10_compile: a graph naming a clip that doesn't exist reports it.
+^ERROR: WaveGraph .* can't play: Missing clip: res://sounds/no_such_file\.wav$
+# step28_music: bad and duplicate names are refused.
+^ERROR: State names must be identifiers\.$
+^ERROR: A segment with that name exists\.$
+# step28_music (_limit_tempo): the 1025th tempo point is refused.
+^ERROR: A segment has at most 1024 tempo points\.$
+# step30_workflow: "bounce refuses a graph that can't play".
+^ERROR: The graph can't play, so it can't be bounced\.$
+# Test node pack (tools/test_pack): its bad-ABI pack must be refused, which
+# WaveGraph reports once per process when it first reads the catalog.
+^ERROR: WaveGraph: node pack WaveGraphPackTestBadAbi was built for SDK version [0-9]+; this WaveGraph uses [0-9]+\. Update the pack\.$
+
+# --- Noise ---
+# WaveGraph Pro (when installed) prints this while its singleton is set up.
+^ERROR: Cannot find instance binding callbacks
+# Exit noise: headless test runs quit while editor UI and resources are still referenced.
+^ERROR: [0-9]+ RID allocations of type .* were leaked at exit\.
+^ERROR: Pages in use exist at exit in PagedAllocator
+^ERROR: .*ObjectDB instances leaked at exit
+
+# --- Known product bug (reported, remove when fixed) ---
+# Exit race: now and then, at process exit (after the RESULT line and the
+# leak report), the audio thread still mixes a WaveGraphPlayback after the
+# extension's classes were unregistered. Seen in step22 and step27. Players
+# are stopped in WGTest.finish(), so something else holds the playback.
+^ERROR: Class 'WaveGraphPlayback' doesn't exist\.$
+^ERROR: Required virtual method (WaveGraphPlayback)?::_mix must be overridden before calling\.$

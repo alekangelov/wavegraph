@@ -1,0 +1,16 @@
+; WaveGraph test node pack (tests only). Copied to
+; demo/addons/wavegraph_testpack/ by `scons testpack=yes`.
+[configuration]
+
+entry_symbol = "wavegraph_testpack_init"
+compatibility_minimum = "4.7"
+reloadable = false
+
+[libraries]
+
+windows.debug.x86_64 = "res://addons/wavegraph_testpack/bin/libwavegraph_testpack.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://addons/wavegraph_testpack/bin/libwavegraph_testpack.windows.template_release.x86_64.dll"
+linux.debug.x86_64 = "res://addons/wavegraph_testpack/bin/libwavegraph_testpack.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://addons/wavegraph_testpack/bin/libwavegraph_testpack.linux.template_release.x86_64.so"
+macos.debug = "res://addons/wavegraph_testpack/bin/libwavegraph_testpack.macos.template_debug.universal.dylib"
+macos.release = "res://addons/wavegraph_testpack/bin/libwavegraph_testpack.macos.template_release.universal.dylib"

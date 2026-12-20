@@ -1,0 +1,83 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://addons/wavegraph/runtime/reverb_zone_3d.gd" id="1_zone"]
+[ext_resource type="Script" path="res://addons/wavegraph/runtime/emitter_3d.gd" id="2_emitter"]
+[ext_resource type="AudioStream" uid="uid://chvwr0mqry346" path="res://examples/world/world_occlusion.wavegraph" id="3_hum"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_courtyard"]
+size = Vector3(12, 6, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hall"]
+size = Vector3(12, 6, 12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_corridor"]
+size = Vector3(4, 4, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cave"]
+size = Vector3(12, 5, 10)
+
+[node name="RoomsLayout" type="Node3D"]
+
+[node name="Listener" type="AudioListener3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.6, -6)
+current = true
+
+[node name="Zones" type="Node3D" parent="."]
+
+[node name="Courtyard" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2, -6)
+script = ExtResource("1_zone")
+zone = 1
+zone_name = "Courtyard"
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/Courtyard"]
+shape = SubResource("BoxShape3D_courtyard")
+
+[node name="Hall" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2, -5)
+priority = 1
+script = ExtResource("1_zone")
+zone = 2
+zone_name = "Hall"
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/Hall"]
+shape = SubResource("BoxShape3D_hall")
+
+[node name="Corridor" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2, 4)
+script = ExtResource("1_zone")
+zone = 3
+zone_name = "Corridor"
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/Corridor"]
+shape = SubResource("BoxShape3D_corridor")
+
+[node name="Cave" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 7)
+script = ExtResource("1_zone")
+zone = 4
+zone_name = "Cave"
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/Cave"]
+shape = SubResource("BoxShape3D_cave")
+
+[node name="Torch" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1, -8)
+stream = ExtResource("3_hum")
+
+[node name="Emitter" type="Node" parent="Torch"]
+script = ExtResource("2_emitter")
+
+[node name="MachineHum" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, -4)
+stream = ExtResource("3_hum")
+
+[node name="Emitter" type="Node" parent="MachineHum"]
+script = ExtResource("2_emitter")
+
+[node name="Waterfall" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1, 9)
+stream = ExtResource("3_hum")
+
+[node name="Emitter" type="Node" parent="Waterfall"]
+script = ExtResource("2_emitter")

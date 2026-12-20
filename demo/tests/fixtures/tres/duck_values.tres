@@ -1,0 +1,10 @@
+[gd_resource type="WaveGraphDuckRule" format=3]
+
+[resource]
+trigger_bus = "Voice"
+target_buses = PackedStringArray("Music", "S\"F\\X", "Ünï")
+amount_db = -12.3
+threshold_db = -45.0
+attack_ms = 0.33333334
+release_ms = 123456.7
+hold_ms = 0.0

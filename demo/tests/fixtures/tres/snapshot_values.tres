@@ -1,0 +1,50 @@
+[gd_resource type="WaveGraphMixSnapshot" format=3]
+
+[resource]
+buses = {
+"Alpha": {
+"effects": {
+0: {
+"enabled": true,
+"f00": 1e-07,
+"f01": 1e+20,
+"f02": 0.0,
+"f03": 1000000.0,
+"f04": 123456790.0,
+"f05": 0.0001,
+"f06": 1e-05,
+"f07": 1e+15,
+"f08": 100000000000000.0,
+"f09": 98765.43,
+"f10": 0.00012345679
+},
+1: {
+"cutoff_hz": 0.33333334
+}
+},
+"mute": true,
+"volume_db": 0.1
+},
+"Str": {
+3: "int key",
+1.5: "float key",
+"B": "B",
+"_": "_",
+"arr": [1, 2.5, "x", true, null],
+"d04": 123456789.00001234,
+"d06": 1.0000000000001e-05,
+"d08": 100000000000009.98,
+"earr": [],
+"empty": {},
+"f64": 0.30000000000000004,
+"int": 5,
+"sn": &"name",
+"text": "line1
+line2	\"q\" \\ é",
+"v2": Vector2(1.5, 2)
+},
+"Zeta": {
+"volume_db": -6.0
+}
+}
+resource_name = "values"

@@ -1,0 +1,415 @@
+{
+	"connections": [
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 7,
+			"to_pin": "start"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 10,
+			"to_pin": "start"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 11,
+			"to_pin": "play"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 15,
+			"to_pin": "start"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 6,
+			"to_pin": "b"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 7,
+			"to_pin": "stop"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 14,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 6,
+			"from_pin": "result",
+			"to": 7,
+			"to_pin": "interval"
+		},
+		{
+			"from": 7,
+			"from_pin": "fire",
+			"to": 8,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 7,
+			"from_pin": "fire",
+			"to": 9,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 8,
+			"from_pin": "value",
+			"to": 22,
+			"to_pin": "a"
+		},
+		{
+			"from": 9,
+			"from_pin": "value",
+			"to": 11,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 10,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "a"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "b"
+		},
+		{
+			"from": 12,
+			"from_pin": "audio",
+			"to": 13,
+			"to_pin": "audio"
+		},
+		{
+			"from": 13,
+			"from_pin": "audio",
+			"to": 18,
+			"to_pin": "a"
+		},
+		{
+			"from": 14,
+			"from_pin": "ended",
+			"to": 21,
+			"to_pin": "finish"
+		},
+		{
+			"from": 14,
+			"from_pin": "value",
+			"to": 23,
+			"to_pin": "a"
+		},
+		{
+			"from": 15,
+			"from_pin": "audio",
+			"to": 16,
+			"to_pin": "audio"
+		},
+		{
+			"from": 16,
+			"from_pin": "audio",
+			"to": 17,
+			"to_pin": "audio"
+		},
+		{
+			"from": 17,
+			"from_pin": "audio",
+			"to": 18,
+			"to_pin": "b"
+		},
+		{
+			"from": 18,
+			"from_pin": "audio",
+			"to": 19,
+			"to_pin": "audio"
+		},
+		{
+			"from": 19,
+			"from_pin": "audio",
+			"to": 20,
+			"to_pin": "audio"
+		},
+		{
+			"from": 20,
+			"from_pin": "audio",
+			"to": 21,
+			"to_pin": "audio"
+		},
+		{
+			"from": 22,
+			"from_pin": "result",
+			"to": 13,
+			"to_pin": "gain"
+		},
+		{
+			"from": 23,
+			"from_pin": "result",
+			"to": 17,
+			"to_pin": "gain"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 10,
+			"id": 1,
+			"max": 20,
+			"min": 1,
+			"mode": "continuous",
+			"name": "rate",
+			"smoothing_ms": 20,
+			"type": "float"
+		},
+		{
+			"default": 0,
+			"id": 2,
+			"mode": "continuous",
+			"name": "release",
+			"type": "trigger"
+		}
+	],
+	"next_id": 24,
+	"nodes": [
+		{
+			"id": 3,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 4,
+			"position": [
+				0,
+				220
+			],
+			"properties": {
+				"input": "rate"
+			},
+			"type": "input"
+		},
+		{
+			"id": 5,
+			"position": [
+				0,
+				640
+			],
+			"properties": {
+				"input": "release"
+			},
+			"type": "input"
+		},
+		{
+			"id": 6,
+			"position": [
+				240,
+				220
+			],
+			"properties": {
+				"a": 1000,
+				"op": "divide"
+			},
+			"type": "math"
+		},
+		{
+			"id": 7,
+			"position": [
+				480,
+				120
+			],
+			"properties": {},
+			"type": "trigger_repeat"
+		},
+		{
+			"id": 8,
+			"position": [
+				740,
+				0
+			],
+			"properties": {
+				"attack": 0.5,
+				"decay": 55
+			},
+			"type": "envelope_ad"
+		},
+		{
+			"id": 9,
+			"position": [
+				740,
+				220
+			],
+			"properties": {
+				"max": 64,
+				"min": 52
+			},
+			"type": "random"
+		},
+		{
+			"id": 10,
+			"position": [
+				1000,
+				-160
+			],
+			"properties": {
+				"color": "white",
+				"level": 1
+			},
+			"type": "noise"
+		},
+		{
+			"id": 11,
+			"position": [
+				1000,
+				60
+			],
+			"properties": {
+				"level": 0.9,
+				"wave": "sine"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 12,
+			"position": [
+				1260,
+				-60
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 13,
+			"position": [
+				1500,
+				-60
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 14,
+			"position": [
+				740,
+				520
+			],
+			"properties": {
+				"attack": 2,
+				"decay": 650
+			},
+			"type": "envelope_ad"
+		},
+		{
+			"id": 15,
+			"position": [
+				1000,
+				360
+			],
+			"properties": {
+				"color": "brown",
+				"level": 1.2
+			},
+			"type": "noise"
+		},
+		{
+			"id": 16,
+			"position": [
+				1260,
+				360
+			],
+			"properties": {
+				"cutoff": 700,
+				"mode": "lowpass"
+			},
+			"type": "filter"
+		},
+		{
+			"id": 17,
+			"position": [
+				1500,
+				360
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 18,
+			"position": [
+				1740,
+				120
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 19,
+			"position": [
+				1980,
+				120
+			],
+			"properties": {
+				"drive": 14,
+				"mix": 0.6
+			},
+			"type": "distortion"
+		},
+		{
+			"id": 20,
+			"position": [
+				2220,
+				120
+			],
+			"properties": {
+				"ceiling": -1
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 21,
+			"position": [
+				2460,
+				120
+			],
+			"properties": {
+				"hold": true
+			},
+			"type": "output"
+		},
+		{
+			"id": 22,
+			"position": [
+				1370,
+				100
+			],
+			"properties": {
+				"b": 1,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 23,
+			"position": [
+				1370,
+				520
+			],
+			"properties": {
+				"b": 1,
+				"op": "multiply"
+			},
+			"type": "math"
+		}
+	],
+	"seed": 0
+}

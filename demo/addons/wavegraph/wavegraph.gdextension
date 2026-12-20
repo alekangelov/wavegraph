@@ -1,0 +1,35 @@
+[configuration]
+
+entry_symbol = "wavegraph_library_init"
+compatibility_minimum = "4.7"
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://addons/wavegraph/bin/libwavegraph.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://addons/wavegraph/bin/libwavegraph.windows.template_release.x86_64.dll"
+linux.debug.x86_64 = "res://addons/wavegraph/bin/libwavegraph.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://addons/wavegraph/bin/libwavegraph.linux.template_release.x86_64.so"
+macos.debug = "res://addons/wavegraph/bin/libwavegraph.macos.template_debug.framework"
+macos.release = "res://addons/wavegraph/bin/libwavegraph.macos.template_release.framework"
+web.debug.threads.wasm32 = "res://addons/wavegraph/bin/libwavegraph.web.template_debug.wasm32.wasm"
+web.release.threads.wasm32 = "res://addons/wavegraph/bin/libwavegraph.web.template_release.wasm32.wasm"
+web.debug.wasm32 = "res://addons/wavegraph/bin/libwavegraph.web.template_debug.wasm32.nothreads.wasm"
+web.release.wasm32 = "res://addons/wavegraph/bin/libwavegraph.web.template_release.wasm32.nothreads.wasm"
+android.debug.arm64 = "res://addons/wavegraph/bin/libwavegraph.android.template_debug.arm64.so"
+android.release.arm64 = "res://addons/wavegraph/bin/libwavegraph.android.template_release.arm64.so"
+android.debug.x86_64 = "res://addons/wavegraph/bin/libwavegraph.android.template_debug.x86_64.so"
+android.release.x86_64 = "res://addons/wavegraph/bin/libwavegraph.android.template_release.x86_64.so"
+android.debug.arm32 = "res://addons/wavegraph/bin/libwavegraph.android.template_debug.arm32.so"
+android.release.arm32 = "res://addons/wavegraph/bin/libwavegraph.android.template_release.arm32.so"
+android.debug.x86_32 = "res://addons/wavegraph/bin/libwavegraph.android.template_debug.x86_32.so"
+android.release.x86_32 = "res://addons/wavegraph/bin/libwavegraph.android.template_release.x86_32.so"
+ios.debug = "res://addons/wavegraph/bin/libwavegraph.ios.template_debug.arm64.dylib"
+ios.release = "res://addons/wavegraph/bin/libwavegraph.ios.template_release.arm64.dylib"
+
+[dependencies]
+
+windows.x86_64 = { "res://addons/wavegraph/bin/wavegraph_runtime.dll": "" }
+linux.x86_64 = { "res://addons/wavegraph/bin/libwavegraph_runtime.so": "" }
+macos = { "res://addons/wavegraph/bin/libwavegraph_runtime.dylib": "" }
+android.arm64 = { "res://addons/wavegraph/bin/libwavegraph_runtime.so": "" }

@@ -1,0 +1,11 @@
+[gd_resource type="WaveGraphMixSnapshot" format=3]
+
+[resource]
+buses = {
+"Dialogue": {
+"mute": true
+},
+"Music": {
+"volume_db": -14.0
+}
+}

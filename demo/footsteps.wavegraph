@@ -1,0 +1,239 @@
+{
+	"connections": [
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 5,
+			"to_pin": "pick"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 7,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 5,
+			"to_pin": "key"
+		},
+		{
+			"from": 5,
+			"from_pin": "clip",
+			"to": 8,
+			"to_pin": "clip"
+		},
+		{
+			"from": 5,
+			"from_pin": "picked",
+			"to": 8,
+			"to_pin": "play"
+		},
+		{
+			"from": 6,
+			"from_pin": "value",
+			"to": 9,
+			"to_pin": "a"
+		},
+		{
+			"from": 7,
+			"from_pin": "value",
+			"to": 8,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 8,
+			"from_pin": "audio",
+			"to": 11,
+			"to_pin": "audio"
+		},
+		{
+			"from": 9,
+			"from_pin": "result",
+			"to": 10,
+			"to_pin": "a"
+		},
+		{
+			"from": 10,
+			"from_pin": "result",
+			"to": 11,
+			"to_pin": "gain"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "audio"
+		},
+		{
+			"from": 12,
+			"from_pin": "audio",
+			"to": 13,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 0,
+			"id": 1,
+			"mode": "on_play",
+			"name": "surface",
+			"options": [
+				"Gravel",
+				"Concrete"
+			],
+			"type": "enum"
+		},
+		{
+			"default": 1,
+			"id": 2,
+			"max": 1,
+			"min": 0,
+			"mode": "continuous",
+			"name": "speed",
+			"smoothing_ms": 20,
+			"type": "float"
+		}
+	],
+	"next_id": 14,
+	"nodes": [
+		{
+			"id": 3,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 4,
+			"position": [
+				0,
+				100
+			],
+			"properties": {
+				"input": "surface"
+			},
+			"type": "input"
+		},
+		{
+			"id": 5,
+			"position": [
+				190,
+				0
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://sounds/gravel_1.wav",
+							"res://sounds/gravel_2.wav",
+							"res://sounds/gravel_3.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://sounds/concrete_1.wav",
+							"res://sounds/concrete_2.wav",
+							"res://sounds/concrete_3.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 6,
+			"position": [
+				0,
+				340
+			],
+			"properties": {
+				"input": "speed"
+			},
+			"type": "input"
+		},
+		{
+			"id": 7,
+			"position": [
+				190,
+				170
+			],
+			"properties": {
+				"max": 1,
+				"min": -1
+			},
+			"type": "random"
+		},
+		{
+			"id": 8,
+			"position": [
+				410,
+				0
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 9,
+			"position": [
+				190,
+				320
+			],
+			"properties": {
+				"b": 0.75,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 10,
+			"position": [
+				410,
+				300
+			],
+			"properties": {
+				"b": 0.25,
+				"op": "add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 11,
+			"position": [
+				630,
+				140
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 12,
+			"position": [
+				850,
+				120
+			],
+			"properties": {
+				"max_time_ms": 500,
+				"mix": 0.12,
+				"time": 60
+			},
+			"type": "delay"
+		},
+		{
+			"id": 13,
+			"position": [
+				1070,
+				140
+			],
+			"properties": {},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

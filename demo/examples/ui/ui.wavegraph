@@ -1,0 +1,122 @@
+{
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 2,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 2,
+			"from_pin": "passed",
+			"to": 3,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "passed",
+			"to": 4,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 3,
+			"from_pin": "clip",
+			"to": 5,
+			"to_pin": "clip"
+		},
+		{
+			"from": 3,
+			"from_pin": "picked",
+			"to": 5,
+			"to_pin": "play"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 5,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 5,
+			"from_pin": "audio",
+			"to": 6,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [],
+	"next_id": 7,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				100
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 2,
+			"position": [
+				300,
+				100
+			],
+			"properties": {
+				"scope": "graph",
+				"time": 80
+			},
+			"type": "cooldown"
+		},
+		{
+			"id": 3,
+			"position": [
+				600,
+				0
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/ui/sounds/ui_blip.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 4,
+			"position": [
+				600,
+				240
+			],
+			"properties": {
+				"max": 2,
+				"min": -2
+			},
+			"type": "random"
+		},
+		{
+			"id": 5,
+			"position": [
+				900,
+				100
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 6,
+			"position": [
+				1200,
+				100
+			],
+			"properties": {},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

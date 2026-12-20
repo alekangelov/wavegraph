@@ -1,0 +1,16 @@
+[gd_resource type="WaveGraph" load_steps=7 format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/gravel_1.wav" id="1"]
+[ext_resource type="AudioStream" path="res://sounds/gravel_2.wav" id="2"]
+[ext_resource type="AudioStream" path="res://sounds/gravel_3.wav" id="3"]
+[ext_resource type="AudioStream" path="res://sounds/concrete_1.wav" id="4"]
+[ext_resource type="AudioStream" path="res://sounds/concrete_2.wav" id="5"]
+[ext_resource type="AudioStream" path="res://sounds/concrete_3.wav" id="6"]
+
+[resource]
+surface_0_clips = Array[AudioStream]([ExtResource("1"), ExtResource("2"), ExtResource("3")])
+surface_1_clips = Array[AudioStream]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+no_repeat = 1
+pitch_variation = 1.0
+delay_ms = 60.0
+delay_mix = 0.12

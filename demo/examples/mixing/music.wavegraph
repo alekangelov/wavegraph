@@ -1,0 +1,88 @@
+{
+	"category": "music",
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 2,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "clip",
+			"to": 3,
+			"to_pin": "clip"
+		},
+		{
+			"from": 2,
+			"from_pin": "picked",
+			"to": 3,
+			"to_pin": "play"
+		},
+		{
+			"from": 3,
+			"from_pin": "audio",
+			"to": 4,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [],
+	"next_id": 5,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				100
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 2,
+			"position": [
+				240,
+				100
+			],
+			"properties": {
+				"no_repeat": 1,
+				"normalize": true,
+				"normalize_lufs": -20,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/ambience/sounds/forest_loop.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 3,
+			"position": [
+				520,
+				100
+			],
+			"properties": {
+				"normalize": false,
+				"normalize_lufs": -16
+			},
+			"type": "loop_clip"
+		},
+		{
+			"id": 4,
+			"position": [
+				800,
+				100
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

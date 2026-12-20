@@ -1,0 +1,133 @@
+{
+	"beat_unit": 4,
+	"beats_per_bar": 4,
+	"bpm": 120,
+	"format": "wavegraph_music",
+	"format_version": 1,
+	"initial_state": "calm",
+	"parameters": [
+		{
+			"default": 0,
+			"max": 1,
+			"min": 0,
+			"name": "intensity",
+			"smoothing_ms": 100
+		}
+	],
+	"seed": 5,
+	"segments": [
+		{
+			"bars": 2,
+			"beat_unit": 4,
+			"beats_per_bar": 4,
+			"bpm": 120,
+			"color": "#ff8800",
+			"entry_beats": 1,
+			"markers": [
+				{
+					"beat": 6,
+					"name": "drop"
+				}
+			],
+			"name": "a",
+			"stems": [
+				{
+					"clip": "res://tests/fixtures/music/level_a.wav",
+					"curve": [],
+					"name": "main",
+					"param": "",
+					"volume_db": -3.5
+				}
+			],
+			"tail": true,
+			"tempo": [
+				{
+					"beat": 4,
+					"bpm": 90,
+					"ramp": true
+				}
+			]
+		},
+		{
+			"bars": 2,
+			"beat_unit": 4,
+			"beats_per_bar": 4,
+			"bpm": 120,
+			"entry_beats": 0,
+			"markers": [],
+			"name": "b",
+			"stems": [
+				{
+					"clip": "res://tests/fixtures/music/level_b.wav",
+					"curve": [],
+					"name": "main",
+					"param": "",
+					"volume_db": 0
+				},
+				{
+					"clip": "res://tests/fixtures/music/level_a.wav",
+					"curve": [
+						[
+							0,
+							0
+						],
+						[
+							0.5,
+							0.2
+						],
+						[
+							1,
+							1
+						]
+					],
+					"name": "layer",
+					"param": "intensity",
+					"volume_db": 0
+				}
+			],
+			"tail": true,
+			"tempo": []
+		}
+	],
+	"states": [
+		{
+			"loop": true,
+			"mode": "sequential",
+			"name": "calm",
+			"playlist": [
+				"a"
+			]
+		},
+		{
+			"loop": true,
+			"mode": "random",
+			"name": "action",
+			"playlist": [
+				"b"
+			]
+		}
+	],
+	"stingers": [
+		{
+			"bars": 1,
+			"clip": "res://tests/fixtures/music/hit.wav",
+			"marker": "",
+			"name": "hit",
+			"sync": "beat",
+			"volume_db": -6
+		}
+	],
+	"transitions": [
+		{
+			"bars": 1,
+			"bridge": "",
+			"fade_in_ms": 20,
+			"fade_out_ms": 0,
+			"from": "calm",
+			"from_segment": "",
+			"marker": "drop",
+			"sync": "marker",
+			"to": "action"
+		}
+	]
+}

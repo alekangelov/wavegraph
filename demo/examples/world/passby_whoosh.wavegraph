@@ -1,0 +1,262 @@
+{
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "value",
+			"to": 4,
+			"to_pin": "audio"
+		},
+		{
+			"from": 2,
+			"from_pin": "value",
+			"to": 7,
+			"to_pin": "start"
+		},
+		{
+			"from": 3,
+			"from_pin": "approach",
+			"to": 4,
+			"to_pin": "speed"
+		},
+		{
+			"from": 3,
+			"from_pin": "approach",
+			"to": 8,
+			"to_pin": "x"
+		},
+		{
+			"from": 3,
+			"from_pin": "distance",
+			"to": 5,
+			"to_pin": "x"
+		},
+		{
+			"from": 3,
+			"from_pin": "distance",
+			"to": 10,
+			"to_pin": "x"
+		},
+		{
+			"from": 4,
+			"from_pin": "audio",
+			"to": 6,
+			"to_pin": "audio"
+		},
+		{
+			"from": 5,
+			"from_pin": "y",
+			"to": 6,
+			"to_pin": "gain"
+		},
+		{
+			"from": 6,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "a"
+		},
+		{
+			"from": 7,
+			"from_pin": "audio",
+			"to": 9,
+			"to_pin": "audio"
+		},
+		{
+			"from": 8,
+			"from_pin": "y",
+			"to": 9,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 9,
+			"from_pin": "audio",
+			"to": 11,
+			"to_pin": "audio"
+		},
+		{
+			"from": 10,
+			"from_pin": "y",
+			"to": 11,
+			"to_pin": "gain"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "b"
+		},
+		{
+			"from": 12,
+			"from_pin": "audio",
+			"to": 13,
+			"to_pin": "value"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [],
+	"next_id": 14,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				0
+			],
+			"properties": {
+				"name": "audio",
+				"type": "audio"
+			},
+			"type": "pin_in"
+		},
+		{
+			"id": 2,
+			"position": [
+				0,
+				200
+			],
+			"properties": {
+				"name": "start",
+				"type": "trigger"
+			},
+			"type": "pin_in"
+		},
+		{
+			"id": 3,
+			"position": [
+				0,
+				400
+			],
+			"properties": {},
+			"type": "spatial_info"
+		},
+		{
+			"id": 4,
+			"position": [
+				300,
+				0
+			],
+			"properties": {
+				"amount": 1
+			},
+			"type": "doppler"
+		},
+		{
+			"id": 5,
+			"position": [
+				300,
+				400
+			],
+			"properties": {
+				"points": [
+					0,
+					1,
+					5,
+					0.6,
+					40,
+					0.05
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 6,
+			"position": [
+				560,
+				0
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 7,
+			"position": [
+				300,
+				200
+			],
+			"properties": {
+				"color": "pink",
+				"level": 0.4
+			},
+			"type": "noise"
+		},
+		{
+			"id": 8,
+			"position": [
+				560,
+				420
+			],
+			"properties": {
+				"points": [
+					-40,
+					3500,
+					0,
+					500,
+					40,
+					3500
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 9,
+			"position": [
+				560,
+				200
+			],
+			"properties": {
+				"mode": "bandpass",
+				"resonance": 1.2
+			},
+			"type": "filter"
+		},
+		{
+			"id": 10,
+			"position": [
+				800,
+				420
+			],
+			"properties": {
+				"points": [
+					0,
+					0.8,
+					3,
+					0.5,
+					12,
+					0
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 11,
+			"position": [
+				800,
+				200
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 12,
+			"position": [
+				1040,
+				60
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 13,
+			"position": [
+				1280,
+				60
+			],
+			"properties": {
+				"name": "audio",
+				"type": "audio"
+			},
+			"type": "pin_out"
+		}
+	],
+	"seed": 0
+}

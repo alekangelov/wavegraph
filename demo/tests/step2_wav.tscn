@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/step2_wav.gd" id="1"]
+
+[node name="step2_wav" type="Node"]
+script = ExtResource("1")

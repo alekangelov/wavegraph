@@ -1,0 +1,14 @@
+[gd_resource type="WaveGraphMixSnapshot" format=3]
+
+[resource]
+buses = {
+"Music": {
+"effects": {
+0: {
+"cutoff_hz": 500.0,
+"enabled": true
+}
+},
+"volume_db": -6.0
+}
+}

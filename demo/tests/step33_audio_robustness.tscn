@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/step33_audio_robustness.gd" id="1"]
+
+[node name="step33_audio_robustness" type="Node"]
+script = ExtResource("1")

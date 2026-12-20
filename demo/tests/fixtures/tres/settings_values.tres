@@ -1,0 +1,20 @@
+[gd_resource type="WaveGraphMixSettings" format=3]
+
+[resource]
+categories = {
+"explosions": {
+"hdr_priority": 3,
+"max_voices": 4,
+"steal": "quietest"
+},
+"ui": {
+"max_voices": 0,
+"steal": "oldest",
+"unknown_key": [1, 2]
+}
+}
+virtual_threshold_db = -54.5
+hdr_enabled = true
+hdr_window_db = 24.0
+hdr_ratio = 0.35
+hdr_release_db_per_second = 12.5

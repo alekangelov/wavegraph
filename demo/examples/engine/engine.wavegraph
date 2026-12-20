@@ -1,0 +1,320 @@
+{
+	"connections": [
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 3,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 4,
+			"to_pin": "pick"
+		},
+		{
+			"from": 3,
+			"from_pin": "clip",
+			"to": 8,
+			"to_pin": "clip"
+		},
+		{
+			"from": 3,
+			"from_pin": "picked",
+			"to": 8,
+			"to_pin": "play"
+		},
+		{
+			"from": 4,
+			"from_pin": "clip",
+			"to": 9,
+			"to_pin": "clip"
+		},
+		{
+			"from": 4,
+			"from_pin": "picked",
+			"to": 9,
+			"to_pin": "play"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 6,
+			"to_pin": "x"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 7,
+			"to_pin": "x"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 10,
+			"to_pin": "x"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 12,
+			"to_pin": "x"
+		},
+		{
+			"from": 6,
+			"from_pin": "y",
+			"to": 8,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 7,
+			"from_pin": "y",
+			"to": 9,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 8,
+			"from_pin": "audio",
+			"to": 11,
+			"to_pin": "a"
+		},
+		{
+			"from": 9,
+			"from_pin": "audio",
+			"to": 11,
+			"to_pin": "b"
+		},
+		{
+			"from": 10,
+			"from_pin": "y",
+			"to": 11,
+			"to_pin": "mix"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 13,
+			"to_pin": "audio"
+		},
+		{
+			"from": 12,
+			"from_pin": "y",
+			"to": 13,
+			"to_pin": "gain"
+		},
+		{
+			"from": 13,
+			"from_pin": "audio",
+			"to": 14,
+			"to_pin": "audio"
+		},
+		{
+			"from": 14,
+			"from_pin": "audio",
+			"to": 15,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 0.2,
+			"id": 1,
+			"max": 1,
+			"min": 0,
+			"mode": "continuous",
+			"name": "rpm",
+			"smoothing_ms": 150,
+			"type": "float"
+		}
+	],
+	"next_id": 16,
+	"nodes": [
+		{
+			"id": 2,
+			"position": [
+				0,
+				100
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 3,
+			"position": [
+				300,
+				0
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/engine/sounds/engine_low.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 4,
+			"position": [
+				300,
+				300
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/engine/sounds/engine_high.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 5,
+			"position": [
+				0,
+				560
+			],
+			"properties": {
+				"input": "rpm"
+			},
+			"type": "input"
+		},
+		{
+			"id": 6,
+			"position": [
+				300,
+				560
+			],
+			"properties": {
+				"points": [
+					0,
+					-4,
+					1,
+					14
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 7,
+			"position": [
+				300,
+				760
+			],
+			"properties": {
+				"points": [
+					0,
+					-14,
+					1,
+					4
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 8,
+			"position": [
+				600,
+				0
+			],
+			"properties": {
+				"crossfade": 60
+			},
+			"type": "loop_clip"
+		},
+		{
+			"id": 9,
+			"position": [
+				600,
+				300
+			],
+			"properties": {
+				"crossfade": 60
+			},
+			"type": "loop_clip"
+		},
+		{
+			"id": 10,
+			"position": [
+				600,
+				760
+			],
+			"properties": {
+				"points": [
+					0,
+					0,
+					0.35,
+					0,
+					0.8,
+					1,
+					1,
+					1
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 11,
+			"position": [
+				900,
+				150
+			],
+			"properties": {},
+			"type": "crossfade"
+		},
+		{
+			"id": 12,
+			"position": [
+				900,
+				560
+			],
+			"properties": {
+				"points": [
+					0,
+					0.55,
+					1,
+					1
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 13,
+			"position": [
+				1200,
+				150
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 14,
+			"position": [
+				1500,
+				150
+			],
+			"properties": {
+				"ceiling": -1
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 15,
+			"position": [
+				1800,
+				150
+			],
+			"properties": {},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

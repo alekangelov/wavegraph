@@ -1,0 +1,371 @@
+{
+	"connections": [
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 8,
+			"to_pin": "play"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 9,
+			"to_pin": "play"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 6,
+			"to_pin": "x"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 7,
+			"to_pin": "x"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 10,
+			"to_pin": "x"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 16,
+			"to_pin": "x"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 12,
+			"to_pin": "a"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 15,
+			"to_pin": "a"
+		},
+		{
+			"from": 6,
+			"from_pin": "y",
+			"to": 8,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 7,
+			"from_pin": "y",
+			"to": 9,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 8,
+			"from_pin": "audio",
+			"to": 11,
+			"to_pin": "a"
+		},
+		{
+			"from": 9,
+			"from_pin": "audio",
+			"to": 11,
+			"to_pin": "b"
+		},
+		{
+			"from": 10,
+			"from_pin": "y",
+			"to": 11,
+			"to_pin": "mix"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 13,
+			"to_pin": "audio"
+		},
+		{
+			"from": 12,
+			"from_pin": "result",
+			"to": 13,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 13,
+			"from_pin": "audio",
+			"to": 14,
+			"to_pin": "audio"
+		},
+		{
+			"from": 14,
+			"from_pin": "audio",
+			"to": 17,
+			"to_pin": "audio"
+		},
+		{
+			"from": 15,
+			"from_pin": "result",
+			"to": 14,
+			"to_pin": "mix"
+		},
+		{
+			"from": 16,
+			"from_pin": "y",
+			"to": 17,
+			"to_pin": "gain"
+		},
+		{
+			"from": 17,
+			"from_pin": "audio",
+			"to": 18,
+			"to_pin": "audio"
+		},
+		{
+			"from": 18,
+			"from_pin": "audio",
+			"to": 19,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 0.2,
+			"id": 1,
+			"max": 1,
+			"min": 0,
+			"mode": "continuous",
+			"name": "rpm",
+			"smoothing_ms": 150,
+			"type": "float"
+		},
+		{
+			"default": 0.5,
+			"id": 2,
+			"max": 1,
+			"min": 0,
+			"mode": "continuous",
+			"name": "load",
+			"smoothing_ms": 20,
+			"type": "float"
+		}
+	],
+	"next_id": 20,
+	"nodes": [
+		{
+			"id": 3,
+			"position": [
+				0,
+				100
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 4,
+			"position": [
+				0,
+				400
+			],
+			"properties": {
+				"input": "rpm"
+			},
+			"type": "input"
+		},
+		{
+			"id": 5,
+			"position": [
+				0,
+				760
+			],
+			"properties": {
+				"input": "load"
+			},
+			"type": "input"
+		},
+		{
+			"id": 6,
+			"position": [
+				260,
+				300
+			],
+			"properties": {
+				"points": [
+					0,
+					32,
+					1,
+					110
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 7,
+			"position": [
+				260,
+				500
+			],
+			"properties": {
+				"points": [
+					0,
+					70,
+					1,
+					240
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 8,
+			"position": [
+				520,
+				0
+			],
+			"properties": {
+				"level": 0.6,
+				"wave": "saw"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 9,
+			"position": [
+				520,
+				260
+			],
+			"properties": {
+				"level": 0.35,
+				"wave": "square",
+				"width": 0.3
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 10,
+			"position": [
+				520,
+				520
+			],
+			"properties": {
+				"points": [
+					0,
+					0,
+					0.35,
+					0,
+					0.8,
+					1,
+					1,
+					1
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 11,
+			"position": [
+				780,
+				120
+			],
+			"properties": {},
+			"type": "crossfade"
+		},
+		{
+			"id": 12,
+			"position": [
+				780,
+				640
+			],
+			"properties": {
+				"b": 3500,
+				"c": 500,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 13,
+			"position": [
+				1040,
+				120
+			],
+			"properties": {
+				"mode": "lowpass",
+				"resonance": 1.2
+			},
+			"type": "filter"
+		},
+		{
+			"id": 14,
+			"position": [
+				1300,
+				120
+			],
+			"properties": {
+				"drive": 10
+			},
+			"type": "distortion"
+		},
+		{
+			"id": 15,
+			"position": [
+				1040,
+				760
+			],
+			"properties": {
+				"b": 0.6,
+				"c": 0.1,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 16,
+			"position": [
+				1300,
+				520
+			],
+			"properties": {
+				"points": [
+					0,
+					0.55,
+					1,
+					1
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 17,
+			"position": [
+				1560,
+				120
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 18,
+			"position": [
+				1820,
+				120
+			],
+			"properties": {
+				"ceiling": -1
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 19,
+			"position": [
+				2080,
+				120
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

@@ -1,0 +1,109 @@
+{
+	"category": "dialogue",
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 2,
+			"to_pin": "start"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 3,
+			"to_pin": "pick"
+		},
+		{
+			"from": 3,
+			"from_pin": "clip",
+			"to": 4,
+			"to_pin": "clip"
+		},
+		{
+			"from": 3,
+			"from_pin": "picked",
+			"to": 4,
+			"to_pin": "play"
+		},
+		{
+			"from": 4,
+			"from_pin": "audio",
+			"to": 5,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [],
+	"next_id": 6,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				100
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 2,
+			"position": [
+				220,
+				100
+			],
+			"properties": {
+				"count": 8,
+				"interval": 160
+			},
+			"type": "trigger_repeat"
+		},
+		{
+			"id": 3,
+			"position": [
+				480,
+				100
+			],
+			"properties": {
+				"no_repeat": 1,
+				"normalize": true,
+				"normalize_lufs": -16,
+				"sets": [
+					{
+						"clips": [
+							"res://sounds/concrete_1.wav",
+							"res://sounds/concrete_2.wav",
+							"res://sounds/concrete_3.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 4,
+			"position": [
+				740,
+				100
+			],
+			"properties": {
+				"normalize": false,
+				"normalize_lufs": -16
+			},
+			"type": "play_clip"
+		},
+		{
+			"id": 5,
+			"position": [
+				1000,
+				100
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"priority": 10,
+	"seed": 0
+}

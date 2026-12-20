@@ -1,0 +1,97 @@
+{
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 2,
+			"to_pin": "play"
+		},
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 4,
+			"to_pin": "start"
+		},
+		{
+			"from": 2,
+			"from_pin": "audio",
+			"to": 3,
+			"to_pin": "audio"
+		},
+		{
+			"from": 3,
+			"from_pin": "audio",
+			"to": 4,
+			"to_pin": "audio"
+		},
+		{
+			"from": 4,
+			"from_pin": "audio",
+			"to": 5,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [],
+	"next_id": 6,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 2,
+			"position": [
+				240,
+				0
+			],
+			"properties": {
+				"frequency": 95,
+				"level": 0.3,
+				"wave": "saw"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 3,
+			"position": [
+				480,
+				0
+			],
+			"properties": {
+				"cutoff": 1800,
+				"mode": "lowpass"
+			},
+			"type": "filter"
+		},
+		{
+			"id": 4,
+			"position": [
+				720,
+				0
+			],
+			"properties": {
+				"graph": "res://examples/world/passby_whoosh.wavegraph"
+			},
+			"type": "subgraph"
+		},
+		{
+			"id": 5,
+			"position": [
+				980,
+				0
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

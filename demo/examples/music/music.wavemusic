@@ -1,0 +1,263 @@
+{
+	"beat_unit": 4,
+	"beats_per_bar": 4,
+	"bpm": 120,
+	"format": "wavegraph_music",
+	"format_version": 1,
+	"initial_state": "explore",
+	"parameters": [
+		{
+			"default": 0.3,
+			"max": 1,
+			"min": 0,
+			"name": "intensity",
+			"smoothing_ms": 400
+		}
+	],
+	"seed": 0,
+	"segments": [
+		{
+			"bars": 2,
+			"beat_unit": 4,
+			"beats_per_bar": 4,
+			"bpm": 120,
+			"entry_beats": 0,
+			"markers": [],
+			"name": "explore_a",
+			"stems": [
+				{
+					"clip": "res://examples/music/sounds/explore_pad.wav",
+					"curve": [],
+					"name": "pad",
+					"param": "",
+					"volume_db": 0
+				},
+				{
+					"clip": "res://examples/music/sounds/explore_bass.wav",
+					"curve": [],
+					"name": "bass",
+					"param": "",
+					"volume_db": 0
+				},
+				{
+					"clip": "res://examples/music/sounds/explore_drums.wav",
+					"curve": [
+						[
+							0.2,
+							0
+						],
+						[
+							0.6,
+							1
+						]
+					],
+					"name": "drums",
+					"param": "intensity",
+					"volume_db": 0
+				}
+			],
+			"tail": true,
+			"tempo": []
+		},
+		{
+			"bars": 2,
+			"beat_unit": 4,
+			"beats_per_bar": 4,
+			"bpm": 120,
+			"entry_beats": 0,
+			"markers": [],
+			"name": "explore_b",
+			"stems": [
+				{
+					"clip": "res://examples/music/sounds/explore_pad_b.wav",
+					"curve": [],
+					"name": "pad",
+					"param": "",
+					"volume_db": 0
+				},
+				{
+					"clip": "res://examples/music/sounds/explore_bass_b.wav",
+					"curve": [],
+					"name": "bass",
+					"param": "",
+					"volume_db": 0
+				},
+				{
+					"clip": "res://examples/music/sounds/explore_drums.wav",
+					"curve": [
+						[
+							0.2,
+							0
+						],
+						[
+							0.6,
+							1
+						]
+					],
+					"name": "drums",
+					"param": "intensity",
+					"volume_db": 0
+				}
+			],
+			"tail": true,
+			"tempo": []
+		},
+		{
+			"bars": 2,
+			"beat_unit": 4,
+			"beats_per_bar": 4,
+			"bpm": 120,
+			"entry_beats": 0,
+			"markers": [
+				{
+					"beat": 4,
+					"name": "half"
+				}
+			],
+			"name": "combat",
+			"stems": [
+				{
+					"clip": "res://examples/music/sounds/combat_bass.wav",
+					"curve": [],
+					"name": "bass",
+					"param": "",
+					"volume_db": 0
+				},
+				{
+					"clip": "res://examples/music/sounds/combat_drums.wav",
+					"curve": [],
+					"name": "drums",
+					"param": "",
+					"volume_db": 0
+				},
+				{
+					"clip": "res://examples/music/sounds/combat_lead.wav",
+					"curve": [
+						[
+							0,
+							0.25
+						],
+						[
+							1,
+							1
+						]
+					],
+					"name": "lead",
+					"param": "intensity",
+					"volume_db": 0
+				}
+			],
+			"tail": true,
+			"tempo": []
+		},
+		{
+			"bars": 1,
+			"beat_unit": 4,
+			"beats_per_bar": 4,
+			"bpm": 120,
+			"entry_beats": 0,
+			"markers": [],
+			"name": "fill",
+			"stems": [
+				{
+					"clip": "res://examples/music/sounds/fill.wav",
+					"curve": [],
+					"name": "snare",
+					"param": "",
+					"volume_db": 0
+				}
+			],
+			"tail": true,
+			"tempo": []
+		}
+	],
+	"states": [
+		{
+			"loop": true,
+			"mode": "random",
+			"name": "explore",
+			"playlist": [
+				"explore_a",
+				"explore_b"
+			]
+		},
+		{
+			"loop": true,
+			"mode": "sequential",
+			"name": "combat",
+			"playlist": [
+				"combat"
+			]
+		},
+		{
+			"loop": true,
+			"mode": "sequential",
+			"name": "silence",
+			"playlist": []
+		}
+	],
+	"stingers": [
+		{
+			"bars": 1,
+			"clip": "res://examples/music/sounds/stinger_hit.wav",
+			"marker": "",
+			"name": "hit",
+			"sync": "beat",
+			"volume_db": -3
+		},
+		{
+			"bars": 1,
+			"clip": "res://examples/music/sounds/stinger_victory.wav",
+			"marker": "",
+			"name": "victory",
+			"sync": "bar",
+			"volume_db": 0
+		}
+	],
+	"transitions": [
+		{
+			"bars": 1,
+			"bridge": "fill",
+			"fade_in_ms": 0,
+			"fade_out_ms": 0,
+			"from": "explore",
+			"from_segment": "",
+			"marker": "",
+			"sync": "bar",
+			"to": "combat"
+		},
+		{
+			"bars": 1,
+			"bridge": "",
+			"fade_in_ms": 0,
+			"fade_out_ms": 250,
+			"from": "combat",
+			"from_segment": "",
+			"marker": "half",
+			"sync": "marker",
+			"to": "explore"
+		},
+		{
+			"bars": 1,
+			"bridge": "",
+			"fade_in_ms": 0,
+			"fade_out_ms": 2000,
+			"from": "*",
+			"from_segment": "",
+			"marker": "",
+			"sync": "beat",
+			"to": "silence"
+		},
+		{
+			"bars": 1,
+			"bridge": "",
+			"fade_in_ms": 500,
+			"fade_out_ms": 0,
+			"from": "silence",
+			"from_segment": "",
+			"marker": "",
+			"sync": "immediate",
+			"to": "*"
+		}
+	]
+}

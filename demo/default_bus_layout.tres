@@ -1,0 +1,80 @@
+[gd_resource type="AudioBusLayout" format=3]
+
+[sub_resource type="AudioEffectLimiter" id="AudioEffectLimiter_j3pel"]
+ceiling_db = -1.0
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_g28q7"]
+threshold = -12.0
+ratio = 3.0
+
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_n8wo2"]
+cutoff_hz = 20000.0
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_5t1r3"]
+threshold = -18.0
+ratio = 2.0
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_cenje"]
+room_size = 0.6
+dry = 0.0
+wet = 1.0
+
+[resource]
+bus/1/name = &"SFX"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("AudioEffectLimiter_j3pel")
+bus/1/effect/0/enabled = true
+bus/2/name = &"Weapons"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = -3.0
+bus/2/send = &"SFX"
+bus/2/effect/0/effect = SubResource("AudioEffectCompressor_g28q7")
+bus/2/effect/0/enabled = true
+bus/3/name = &"Foley"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = -6.0
+bus/3/send = &"SFX"
+bus/4/name = &"Ambience"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = -9.0
+bus/4/send = &"SFX"
+bus/5/name = &"UI"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = -8.0
+bus/5/send = &"Master"
+bus/6/name = &"Music"
+bus/6/solo = false
+bus/6/mute = false
+bus/6/bypass_fx = false
+bus/6/volume_db = -5.0
+bus/6/send = &"Master"
+bus/6/effect/0/effect = SubResource("AudioEffectLowPassFilter_n8wo2")
+bus/6/effect/0/enabled = false
+bus/7/name = &"Dialogue"
+bus/7/solo = false
+bus/7/mute = false
+bus/7/bypass_fx = false
+bus/7/volume_db = -2.0
+bus/7/send = &"Master"
+bus/7/effect/0/effect = SubResource("AudioEffectCompressor_5t1r3")
+bus/7/effect/0/enabled = true
+bus/8/name = &"Reverb"
+bus/8/solo = false
+bus/8/mute = false
+bus/8/bypass_fx = false
+bus/8/volume_db = -10.0
+bus/8/send = &"Master"
+bus/8/effect/0/effect = SubResource("AudioEffectReverb_cenje")
+bus/8/effect/0/enabled = true

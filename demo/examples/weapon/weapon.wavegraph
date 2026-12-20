@@ -1,0 +1,397 @@
+{
+	"connections": [
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 3,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 4,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 6,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 9,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 3,
+			"from_pin": "clip",
+			"to": 5,
+			"to_pin": "clip"
+		},
+		{
+			"from": 3,
+			"from_pin": "picked",
+			"to": 5,
+			"to_pin": "play"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 5,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 8,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 5,
+			"from_pin": "audio",
+			"to": 15,
+			"to_pin": "a"
+		},
+		{
+			"from": 6,
+			"from_pin": "fire",
+			"to": 7,
+			"to_pin": "pick"
+		},
+		{
+			"from": 7,
+			"from_pin": "clip",
+			"to": 8,
+			"to_pin": "clip"
+		},
+		{
+			"from": 7,
+			"from_pin": "picked",
+			"to": 8,
+			"to_pin": "play"
+		},
+		{
+			"from": 8,
+			"from_pin": "audio",
+			"to": 15,
+			"to_pin": "b"
+		},
+		{
+			"from": 9,
+			"from_pin": "fire",
+			"to": 10,
+			"to_pin": "pick"
+		},
+		{
+			"from": 10,
+			"from_pin": "clip",
+			"to": 11,
+			"to_pin": "clip"
+		},
+		{
+			"from": 10,
+			"from_pin": "picked",
+			"to": 11,
+			"to_pin": "play"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 15,
+			"to_pin": "c"
+		},
+		{
+			"from": 12,
+			"from_pin": "value",
+			"to": 13,
+			"to_pin": "a"
+		},
+		{
+			"from": 12,
+			"from_pin": "value",
+			"to": 14,
+			"to_pin": "a"
+		},
+		{
+			"from": 12,
+			"from_pin": "value",
+			"to": 16,
+			"to_pin": "x"
+		},
+		{
+			"from": 13,
+			"from_pin": "result",
+			"to": 15,
+			"to_pin": "gain_a"
+		},
+		{
+			"from": 14,
+			"from_pin": "result",
+			"to": 15,
+			"to_pin": "gain_c"
+		},
+		{
+			"from": 15,
+			"from_pin": "audio",
+			"to": 17,
+			"to_pin": "audio"
+		},
+		{
+			"from": 16,
+			"from_pin": "y",
+			"to": 17,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 17,
+			"from_pin": "audio",
+			"to": 18,
+			"to_pin": "audio"
+		},
+		{
+			"from": 18,
+			"from_pin": "audio",
+			"to": 19,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 0,
+			"id": 1,
+			"max": 1,
+			"min": 0,
+			"mode": "on_play",
+			"name": "distance",
+			"smoothing_ms": 20,
+			"type": "float"
+		}
+	],
+	"next_id": 20,
+	"nodes": [
+		{
+			"id": 2,
+			"position": [
+				0,
+				200
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 3,
+			"position": [
+				300,
+				0
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_transient_1.wav",
+							"res://examples/weapon/sounds/shot_transient_2.wav",
+							"res://examples/weapon/sounds/shot_transient_3.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 4,
+			"position": [
+				300,
+				220
+			],
+			"properties": {
+				"max": 0.7,
+				"min": -0.7
+			},
+			"type": "random"
+		},
+		{
+			"id": 5,
+			"position": [
+				600,
+				0
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 6,
+			"position": [
+				300,
+				400
+			],
+			"properties": {
+				"time": 12
+			},
+			"type": "trigger_delay"
+		},
+		{
+			"id": 7,
+			"position": [
+				600,
+				400
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_body.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 8,
+			"position": [
+				900,
+				400
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 9,
+			"position": [
+				300,
+				620
+			],
+			"properties": {
+				"time": 40
+			},
+			"type": "trigger_delay"
+		},
+		{
+			"id": 10,
+			"position": [
+				600,
+				620
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_tail.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 11,
+			"position": [
+				900,
+				620
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 12,
+			"position": [
+				600,
+				860
+			],
+			"properties": {
+				"input": "distance"
+			},
+			"type": "input"
+		},
+		{
+			"id": 13,
+			"position": [
+				900,
+				860
+			],
+			"properties": {
+				"b": -0.7,
+				"c": 1,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 14,
+			"position": [
+				900,
+				1040
+			],
+			"properties": {
+				"b": 0.8,
+				"c": 0.6,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 15,
+			"position": [
+				1200,
+				300
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 16,
+			"position": [
+				1200,
+				860
+			],
+			"properties": {
+				"points": [
+					0,
+					12000,
+					1,
+					2500
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 17,
+			"position": [
+				1500,
+				300
+			],
+			"properties": {
+				"mode": "lowpass"
+			},
+			"type": "filter"
+		},
+		{
+			"id": 18,
+			"position": [
+				1800,
+				300
+			],
+			"properties": {
+				"ceiling": -1
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 19,
+			"position": [
+				2100,
+				300
+			],
+			"properties": {},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

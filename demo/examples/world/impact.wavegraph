@@ -1,0 +1,331 @@
+{
+	"connections": [
+		{
+			"from": 4,
+			"from_pin": "fire",
+			"to": 8,
+			"to_pin": "hit"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 8,
+			"to_pin": "speed"
+		},
+		{
+			"from": 6,
+			"from_pin": "value",
+			"to": 8,
+			"to_pin": "mass"
+		},
+		{
+			"from": 7,
+			"from_pin": "value",
+			"to": 8,
+			"to_pin": "material"
+		},
+		{
+			"from": 8,
+			"from_pin": "clip_set",
+			"to": 9,
+			"to_pin": "key"
+		},
+		{
+			"from": 8,
+			"from_pin": "gain",
+			"to": 12,
+			"to_pin": "gain"
+		},
+		{
+			"from": 8,
+			"from_pin": "gain",
+			"to": 14,
+			"to_pin": "a"
+		},
+		{
+			"from": 8,
+			"from_pin": "passed",
+			"to": 9,
+			"to_pin": "pick"
+		},
+		{
+			"from": 8,
+			"from_pin": "passed",
+			"to": 10,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 8,
+			"from_pin": "passed",
+			"to": 15,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 9,
+			"from_pin": "clip",
+			"to": 11,
+			"to_pin": "clip"
+		},
+		{
+			"from": 9,
+			"from_pin": "picked",
+			"to": 11,
+			"to_pin": "play"
+		},
+		{
+			"from": 10,
+			"from_pin": "value",
+			"to": 11,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "audio"
+		},
+		{
+			"from": 12,
+			"from_pin": "audio",
+			"to": 16,
+			"to_pin": "audio"
+		},
+		{
+			"from": 14,
+			"from_pin": "result",
+			"to": 15,
+			"to_pin": "condition"
+		},
+		{
+			"from": 15,
+			"from_pin": "true",
+			"to": 13,
+			"to_pin": "show"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 0,
+			"id": 1,
+			"max": 100,
+			"min": 0,
+			"mode": "on_play",
+			"name": "impact_speed",
+			"smoothing_ms": 20,
+			"type": "float"
+		},
+		{
+			"default": 1,
+			"id": 2,
+			"max": 1000,
+			"min": 0,
+			"mode": "on_play",
+			"name": "impact_mass",
+			"smoothing_ms": 20,
+			"type": "float"
+		},
+		{
+			"default": 0,
+			"id": 3,
+			"mode": "on_play",
+			"name": "impact_material",
+			"options": [
+				"Wood",
+				"Metal",
+				"Stone",
+				"Glass",
+				"Flesh",
+				"Dirt"
+			],
+			"type": "enum"
+		}
+	],
+	"next_id": 17,
+	"nodes": [
+		{
+			"id": 4,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 5,
+			"position": [
+				0,
+				160
+			],
+			"properties": {
+				"input": "impact_speed"
+			},
+			"type": "input"
+		},
+		{
+			"id": 6,
+			"position": [
+				0,
+				280
+			],
+			"properties": {
+				"input": "impact_mass"
+			},
+			"type": "input"
+		},
+		{
+			"id": 7,
+			"position": [
+				0,
+				400
+			],
+			"properties": {
+				"input": "impact_material"
+			},
+			"type": "input"
+		},
+		{
+			"id": 8,
+			"position": [
+				280,
+				100
+			],
+			"properties": {
+				"cooldown": 60,
+				"full_energy": 200,
+				"materials": "wood,metal,stone,glass,flesh,dirt",
+				"min_gain": 0.15,
+				"scope": "voice",
+				"threshold": 0.2
+			},
+			"type": "impact"
+		},
+		{
+			"id": 9,
+			"position": [
+				560,
+				0
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://sounds/concrete_1.wav",
+							"res://sounds/concrete_2.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_transient_1.wav",
+							"res://examples/weapon/sounds/shot_transient_2.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://sounds/concrete_1.wav",
+							"res://sounds/concrete_2.wav",
+							"res://sounds/concrete_3.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://examples/ui/sounds/ui_blip.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_body.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://sounds/gravel_1.wav",
+							"res://sounds/gravel_2.wav",
+							"res://sounds/gravel_3.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 10,
+			"position": [
+				560,
+				200
+			],
+			"properties": {
+				"max": 1.5,
+				"min": -1.5
+			},
+			"type": "random"
+		},
+		{
+			"id": 11,
+			"position": [
+				820,
+				0
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 12,
+			"position": [
+				1060,
+				0
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 13,
+			"position": [
+				820,
+				300
+			],
+			"properties": {
+				"duration": 1500,
+				"priority": 1,
+				"text": "Loud crash {direction}"
+			},
+			"type": "caption"
+		},
+		{
+			"id": 14,
+			"position": [
+				560,
+				360
+			],
+			"properties": {
+				"b": 0.8,
+				"op": "greater"
+			},
+			"type": "compare"
+		},
+		{
+			"id": 15,
+			"position": [
+				820,
+				420
+			],
+			"properties": {},
+			"type": "switch"
+		},
+		{
+			"id": 16,
+			"position": [
+				1300,
+				0
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

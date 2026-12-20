@@ -1,0 +1,18 @@
+[gd_resource type="WaveGraphMixSettings" format=3]
+
+[resource]
+categories = {
+"dialogue": {
+"bus": "Dialogue",
+"hdr_priority": 2,
+"max_voices": 1,
+"steal": "refuse_new"
+},
+"music": {
+"bus": "Music"
+}
+}
+duck_rules = PackedStringArray("res://examples/mixing/duck_music_under_dialogue.tres")
+loudness_platform = "console"
+loudness_target_lufs = -24.0
+loudness_tolerance_lu = 2.0

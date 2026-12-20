@@ -1,0 +1,265 @@
+{
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 2,
+			"to_pin": "play"
+		},
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 3,
+			"to_pin": "start"
+		},
+		{
+			"from": 2,
+			"from_pin": "audio",
+			"to": 4,
+			"to_pin": "a"
+		},
+		{
+			"from": 3,
+			"from_pin": "audio",
+			"to": 4,
+			"to_pin": "b"
+		},
+		{
+			"from": 4,
+			"from_pin": "audio",
+			"to": 8,
+			"to_pin": "audio"
+		},
+		{
+			"from": 5,
+			"from_pin": "occlusion",
+			"to": 6,
+			"to_pin": "x"
+		},
+		{
+			"from": 5,
+			"from_pin": "occlusion",
+			"to": 7,
+			"to_pin": "x"
+		},
+		{
+			"from": 5,
+			"from_pin": "room",
+			"to": 12,
+			"to_pin": "state"
+		},
+		{
+			"from": 6,
+			"from_pin": "y",
+			"to": 8,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 7,
+			"from_pin": "y",
+			"to": 9,
+			"to_pin": "gain"
+		},
+		{
+			"from": 8,
+			"from_pin": "audio",
+			"to": 9,
+			"to_pin": "audio"
+		},
+		{
+			"from": 9,
+			"from_pin": "audio",
+			"to": 10,
+			"to_pin": "audio"
+		},
+		{
+			"from": 9,
+			"from_pin": "audio",
+			"to": 11,
+			"to_pin": "audio"
+		},
+		{
+			"from": 9,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "a"
+		},
+		{
+			"from": 10,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "b"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 12,
+			"to_pin": "c"
+		},
+		{
+			"from": 12,
+			"from_pin": "audio",
+			"to": 13,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [],
+	"next_id": 14,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 2,
+			"position": [
+				240,
+				-80
+			],
+			"properties": {
+				"frequency": 110,
+				"level": 0.25,
+				"wave": "saw"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 3,
+			"position": [
+				240,
+				120
+			],
+			"properties": {
+				"color": "pink",
+				"level": 0.08
+			},
+			"type": "noise"
+		},
+		{
+			"id": 4,
+			"position": [
+				500,
+				0
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 5,
+			"position": [
+				240,
+				320
+			],
+			"properties": {},
+			"type": "spatial_info"
+		},
+		{
+			"id": 6,
+			"position": [
+				500,
+				260
+			],
+			"properties": {
+				"points": [
+					0,
+					12000,
+					1,
+					600
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 7,
+			"position": [
+				500,
+				420
+			],
+			"properties": {
+				"points": [
+					0,
+					1,
+					1,
+					0.3
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 8,
+			"position": [
+				760,
+				0
+			],
+			"properties": {
+				"mode": "lowpass"
+			},
+			"type": "filter"
+		},
+		{
+			"id": 9,
+			"position": [
+				1000,
+				0
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 10,
+			"position": [
+				1240,
+				120
+			],
+			"properties": {
+				"damping": 0.6,
+				"mix": 0.35,
+				"room": 0.35
+			},
+			"type": "reverb"
+		},
+		{
+			"id": 11,
+			"position": [
+				1240,
+				300
+			],
+			"properties": {
+				"damping": 0.3,
+				"mix": 0.5,
+				"room": 0.9
+			},
+			"type": "reverb"
+		},
+		{
+			"id": 12,
+			"position": [
+				1500,
+				0
+			],
+			"properties": {
+				"time": 400
+			},
+			"type": "state_blend"
+		},
+		{
+			"id": 13,
+			"position": [
+				1760,
+				0
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

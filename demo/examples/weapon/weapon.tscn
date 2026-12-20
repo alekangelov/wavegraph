@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://examples/example.gd" id="1"]
+[ext_resource type="WaveGraph" path="res://examples/weapon/weapon.wavegraph" id="2"]
+
+[node name="Weapon" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+graph = ExtResource("2")
+title = "Weapon"
+description = "Three layers fired with exact timing: a crack (one of three, slightly re-pitched each shot), the body 12 ms later and a long tail 40 ms later. Distance softens the crack, raises the tail and dulls the whole shot. Fire rapidly: shots overlap without cutting each other off."
+hold = false
+burst = 0

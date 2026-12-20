@@ -1,0 +1,330 @@
+{
+	"connections": [
+		{
+			"from": 3,
+			"from_pin": "value",
+			"to": 6,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 3,
+			"from_pin": "value",
+			"to": 7,
+			"to_pin": "gate"
+		},
+		{
+			"from": 4,
+			"from_pin": "value",
+			"to": 8,
+			"to_pin": "a"
+		},
+		{
+			"from": 5,
+			"from_pin": "fire",
+			"to": 11,
+			"to_pin": "play"
+		},
+		{
+			"from": 5,
+			"from_pin": "fire",
+			"to": 12,
+			"to_pin": "play"
+		},
+		{
+			"from": 6,
+			"from_pin": "value",
+			"to": 9,
+			"to_pin": "a"
+		},
+		{
+			"from": 6,
+			"from_pin": "value",
+			"to": 10,
+			"to_pin": "a"
+		},
+		{
+			"from": 7,
+			"from_pin": "value",
+			"to": 15,
+			"to_pin": "gain"
+		},
+		{
+			"from": 8,
+			"from_pin": "result",
+			"to": 9,
+			"to_pin": "b"
+		},
+		{
+			"from": 9,
+			"from_pin": "result",
+			"to": 11,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 9,
+			"from_pin": "result",
+			"to": 12,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 10,
+			"from_pin": "result",
+			"to": 14,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 11,
+			"from_pin": "audio",
+			"to": 13,
+			"to_pin": "a"
+		},
+		{
+			"from": 12,
+			"from_pin": "audio",
+			"to": 13,
+			"to_pin": "b"
+		},
+		{
+			"from": 13,
+			"from_pin": "audio",
+			"to": 14,
+			"to_pin": "audio"
+		},
+		{
+			"from": 14,
+			"from_pin": "audio",
+			"to": 15,
+			"to_pin": "audio"
+		},
+		{
+			"from": 15,
+			"from_pin": "audio",
+			"to": 16,
+			"to_pin": "audio"
+		},
+		{
+			"from": 16,
+			"from_pin": "audio",
+			"to": 17,
+			"to_pin": "audio"
+		},
+		{
+			"from": 17,
+			"from_pin": "audio",
+			"to": 18,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 0,
+			"id": 1,
+			"mode": "continuous",
+			"name": "fire",
+			"type": "trigger"
+		},
+		{
+			"default": 0.3,
+			"id": 2,
+			"max": 1,
+			"min": 0,
+			"mode": "continuous",
+			"name": "charge",
+			"smoothing_ms": 20,
+			"type": "float"
+		}
+	],
+	"next_id": 19,
+	"nodes": [
+		{
+			"id": 3,
+			"position": [
+				0,
+				40
+			],
+			"properties": {
+				"input": "fire"
+			},
+			"type": "input"
+		},
+		{
+			"id": 4,
+			"position": [
+				0,
+				460
+			],
+			"properties": {
+				"input": "charge"
+			},
+			"type": "input"
+		},
+		{
+			"id": 5,
+			"position": [
+				440,
+				-120
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 6,
+			"position": [
+				220,
+				0
+			],
+			"properties": {
+				"attack": 1,
+				"decay": 260
+			},
+			"type": "envelope_ad"
+		},
+		{
+			"id": 7,
+			"position": [
+				220,
+				200
+			],
+			"properties": {
+				"attack": 2,
+				"decay": 240,
+				"release": 40,
+				"sustain": 0
+			},
+			"type": "adsr"
+		},
+		{
+			"id": 8,
+			"position": [
+				220,
+				440
+			],
+			"properties": {
+				"b": 1800,
+				"c": 900,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 9,
+			"position": [
+				440,
+				0
+			],
+			"properties": {
+				"c": 140,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 10,
+			"position": [
+				440,
+				200
+			],
+			"properties": {
+				"b": 5200,
+				"c": 400,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 11,
+			"position": [
+				660,
+				0
+			],
+			"properties": {
+				"level": 0.35,
+				"wave": "saw"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 12,
+			"position": [
+				660,
+				280
+			],
+			"properties": {
+				"level": 0.12,
+				"wave": "square"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 13,
+			"position": [
+				880,
+				100
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 14,
+			"position": [
+				1100,
+				100
+			],
+			"properties": {
+				"mode": "lowpass",
+				"resonance": 4
+			},
+			"type": "filter"
+		},
+		{
+			"id": 15,
+			"position": [
+				1320,
+				160
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 16,
+			"position": [
+				1540,
+				160
+			],
+			"properties": {
+				"depth": 3,
+				"mix": 0.4,
+				"rate": 0.6
+			},
+			"type": "chorus"
+		},
+		{
+			"id": 17,
+			"position": [
+				1760,
+				160
+			],
+			"properties": {
+				"feedback": 0.3,
+				"max_time_ms": 500,
+				"mix": 0.25,
+				"time": 140
+			},
+			"type": "delay"
+		},
+		{
+			"id": 18,
+			"position": [
+				1980,
+				160
+			],
+			"properties": {
+				"hold": true
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

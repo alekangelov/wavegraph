@@ -7,8 +7,7 @@
 #   scons platform=linux target=template_release
 #
 # Inputs (environment variables or scons arguments):
-#   GODOT_CPP   path to godot-cpp (default: ./godot-cpp, or
-#               ../wavegraph-pro/core/godot-cpp next to a WaveGraph Pro checkout)
+#   GODOT_CPP   path to godot-cpp (default: ./godot-cpp)
 #   WG_SDK      folder holding wavegraph/wg.h (default: ./include)
 #   audit=yes   counts allocations in the bridge's audio callbacks too (tests;
 #               needs a runtime built with -DWG_AUDIT=ON)
@@ -28,7 +27,7 @@ def pick(name, candidates):
     return candidates[0]
 
 
-godot_cpp = pick("GODOT_CPP", ["godot-cpp", "../wavegraph-pro/core/godot-cpp"])
+godot_cpp = pick("GODOT_CPP", ["godot-cpp"])
 wg_sdk = pick("WG_SDK", ["include"])
 
 env = SConscript(os.path.join(godot_cpp, "SConstruct"), {"api_version": "4.7"}).Clone()

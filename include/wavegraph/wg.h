@@ -377,7 +377,7 @@ WG_API void wg_audit_scope_end(void);
 WG_API int32_t wg_audit_scope_active(void);
 
 /* ------------------------------------------------------------------------ */
-/* Banks, streaming and memory (closed runtime docs: core/docs/streaming.md)
+/* Banks, streaming and memory
  *
  * A bank (.wgbank, built offline with `wgtool bank build`) holds compiled
  * graphs and their clips for one platform and mix rate. Loading one needs no

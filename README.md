@@ -30,6 +30,8 @@ Copy `addons/wavegraph/` from a release (bridge and runtime binaries side by sid
 
 If the runtime library is missing, or its API version doesn't match the bridge, the addon registers nothing and prints why.
 
+Godot 4.8 and older: the first headless `--import` (or `--export-*`) of a project that has no `.godot` folder yet can crash as it exits, after the import finished. It's an editor bug that any newly found GDExtension can trigger (a documentation-generation call queued by loading the extension runs after the editor freed its docs), fixed upstream by godotengine/godot@d245eabd1c. Run the import a second time; from then on the extension loads at startup and the session exits cleanly.
+
 In exported games the source `.wav` / `.ogg` files aren't on disk; the bridge decodes clips through Godot's own imported `AudioStream`s and hands the runtime PCM (`wg_host.load_clip`), so every format Godot imports works.
 
 ## Building the bridge
@@ -71,6 +73,8 @@ scons platform=windows target=template_debug testpack=yes
 bash tools/run_tests.sh /path/to/godot          # every test at 44.1 and 48 kHz
 bash tools/run_tests.sh /path/to/godot step28_music
 ```
+
+`fresh_import` (part of a full run, or by name) imports a fresh copy of the addon into an empty project twice: the first session loads the bridge mid-scan, the second at startup. Both must print no errors and the second must exit cleanly (so must the first on Godot newer than 4.8, see the known exit crash above).
 
 The suite runs headless through the bridge and the runtime and ends with `ALL TESTS PASSED`. With a runtime built with `-DWG_AUDIT=ON` and the bridge built with `audit=yes`, the stress, world, music and mixing tests also prove zero allocations in the audio callback (bridge glue included). `step25_node_pack` checks node packs; it also covers WaveGraph Pro when `demo/addons/wavegraph_pro` is installed.
 

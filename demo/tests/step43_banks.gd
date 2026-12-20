@@ -93,9 +93,14 @@ func _ready() -> void:
 	graphs.clear()
 	g = null
 	half = PackedVector2Array()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	mem = WaveGraph.get_memory_stats()
+	# The audio server lets go of the stopped player's playback on its own
+	# schedule: give it up to a second.
+	for i in 50:
+		await get_tree().process_frame
+		mem = WaveGraph.get_memory_stats()
+		if int(mem["bytes"].get("bank", 0)) == int(before["bytes"].get("bank", 0)):
+			break
+		await wait_seconds(0.02)
 	check("memory returns when the bank's graphs go", int(mem["bytes"].get("bank", 0)) == int(before["bytes"].get("bank", 0)), str(mem["bytes"]))
 	finish()
 

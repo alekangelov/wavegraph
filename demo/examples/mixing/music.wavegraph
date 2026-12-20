@@ -20,22 +20,82 @@
 			"to_pin": "play"
 		},
 		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 4,
+			"to_pin": "pick"
+		},
+		{
+			"from": 4,
+			"from_pin": "clip",
+			"to": 5,
+			"to_pin": "clip"
+		},
+		{
+			"from": 4,
+			"from_pin": "picked",
+			"to": 5,
+			"to_pin": "play"
+		},
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 6,
+			"to_pin": "pick"
+		},
+		{
+			"from": 6,
+			"from_pin": "clip",
+			"to": 7,
+			"to_pin": "clip"
+		},
+		{
+			"from": 6,
+			"from_pin": "picked",
+			"to": 7,
+			"to_pin": "play"
+		},
+		{
 			"from": 3,
 			"from_pin": "audio",
-			"to": 4,
+			"to": 8,
+			"to_pin": "a"
+		},
+		{
+			"from": 5,
+			"from_pin": "audio",
+			"to": 8,
+			"to_pin": "b"
+		},
+		{
+			"from": 7,
+			"from_pin": "audio",
+			"to": 8,
+			"to_pin": "c"
+		},
+		{
+			"from": 8,
+			"from_pin": "audio",
+			"to": 9,
+			"to_pin": "audio"
+		},
+		{
+			"from": 9,
+			"from_pin": "audio",
+			"to": 10,
 			"to_pin": "audio"
 		}
 	],
 	"format": "wavegraph",
 	"format_version": 1,
 	"inputs": [],
-	"next_id": 5,
+	"next_id": 11,
 	"nodes": [
 		{
 			"id": 1,
 			"position": [
 				0,
-				100
+				0
 			],
 			"properties": {},
 			"type": "on_play"
@@ -43,17 +103,15 @@
 		{
 			"id": 2,
 			"position": [
-				240,
-				100
+				220,
+				0
 			],
 			"properties": {
 				"no_repeat": 1,
-				"normalize": true,
-				"normalize_lufs": -20,
 				"sets": [
 					{
 						"clips": [
-							"res://examples/ambience/sounds/forest_loop.wav"
+							"res://examples/music/sounds/explore_pad.wav"
 						]
 					}
 				]
@@ -63,20 +121,101 @@
 		{
 			"id": 3,
 			"position": [
-				520,
-				100
+				516,
+				0
 			],
 			"properties": {
-				"normalize": false,
-				"normalize_lufs": -16
+				"crossfade": 20.0
 			},
 			"type": "loop_clip"
 		},
 		{
 			"id": 4,
 			"position": [
-				800,
-				100
+				220,
+				175
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/music/sounds/explore_bass.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 5,
+			"position": [
+				516,
+				194
+			],
+			"properties": {
+				"crossfade": 20.0
+			},
+			"type": "loop_clip"
+		},
+		{
+			"id": 6,
+			"position": [
+				220,
+				350
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/music/sounds/explore_drums.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 7,
+			"position": [
+				516,
+				388
+			],
+			"properties": {
+				"crossfade": 20.0
+			},
+			"type": "loop_clip"
+		},
+		{
+			"id": 8,
+			"position": [
+				812,
+				164
+			],
+			"properties": {
+				"gain_b": 0.9,
+				"gain_c": 0.8
+			},
+			"type": "mix"
+		},
+		{
+			"id": 9,
+			"position": [
+				1072,
+				214
+			],
+			"properties": {
+				"ceiling": -2.0,
+				"release": 200.0
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 10,
+			"position": [
+				1332,
+				224
 			],
 			"properties": {
 				"hold": false

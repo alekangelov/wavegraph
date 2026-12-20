@@ -67,7 +67,8 @@ func _weapon() -> void:
 		g.reset_random()
 		renders.append(g.render_voice({"distance": 0.3}, int(3 * rate)))
 	check("weapon renders identically at block sizes 64, 128 and 256", renders[0] == renders[1] and renders[1] == renders[2], "%d / %d / %d frames" % [renders[0].size(), renders[1].size(), renders[2].size()])
-	var tail_frames := int(round(0.9 * rate))
+	# The tail layer (1.1 s echo recordings, unpitched) starts 40 ms in and ends last.
+	var tail_frames := int(round(1.1 * rate))
 	var expected := int(round(0.04 * rate)) + tail_frames
 	# Godot's resampler trims a few frames converting the 48 kHz tail.
 	check("the voice ends right after the tail layer", absi(renders[0].size() - expected) <= 6, "%d frames, expected %d" % [renders[0].size(), expected])

@@ -1,11 +1,14 @@
 # UI blip example
 
-A short interface blip:
+A button click made of three recorded layers that share one random pitch (±2 semitones each press):
 
-- Pitch varies within ±2 semitones each time, so repeated clicks don't sound mechanical.
-- A **Cooldown** (80 ms, shared by every voice of the graph) blocks accidental double clicks. The "Double-click ×5" button fires five plays in the same frame; you hear one.
+- **Click**: one of five mechanical switch recordings (the transient).
+- **Tone**: one of three soft tonal blips underneath (the "UI" colour).
+- **Thock**: a low knock for weight.
 
-What you should hear: a crisp blip that's slightly different every press, and never a flam.
+A presence EQ, a tiny room and a limiter finish it. A **Cooldown** (80 ms, shared by every voice of the graph) blocks accidental double clicks. The "Double-click ×5" button fires five plays in the same frame; you hear one.
+
+What you should hear: a tactile, slightly different click every press, and never a flam.
 
 ## Try it
 
@@ -22,4 +25,4 @@ func _on_button_pressed() -> void:
 	blip.play()
 ```
 
-The sounds in `sounds/` are synthesized by `tools/make_example_sounds.py` and are CC0. Replace them with your own recordings: select the Random Clip node and drop new files onto its clip set.
+The clips in `sounds/` are CC0 recordings (Kenney and OpenGameArt; every file's source and processing is in [CREDITS.md](../../CREDITS.md)). Replace them with your own: select a Random Clip node and drop new files onto its clip set.

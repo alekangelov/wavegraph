@@ -3,61 +3,43 @@
 		{
 			"from": 4,
 			"from_pin": "fire",
-			"to": 8,
+			"to": 5,
 			"to_pin": "hit"
-		},
-		{
-			"from": 5,
-			"from_pin": "value",
-			"to": 8,
-			"to_pin": "speed"
 		},
 		{
 			"from": 6,
 			"from_pin": "value",
-			"to": 8,
-			"to_pin": "mass"
+			"to": 5,
+			"to_pin": "speed"
 		},
 		{
 			"from": 7,
 			"from_pin": "value",
-			"to": 8,
+			"to": 5,
+			"to_pin": "mass"
+		},
+		{
+			"from": 8,
+			"from_pin": "value",
+			"to": 5,
 			"to_pin": "material"
 		},
 		{
-			"from": 8,
-			"from_pin": "clip_set",
-			"to": 9,
-			"to_pin": "key"
-		},
-		{
-			"from": 8,
-			"from_pin": "gain",
-			"to": 12,
-			"to_pin": "gain"
-		},
-		{
-			"from": 8,
-			"from_pin": "gain",
-			"to": 14,
-			"to_pin": "a"
-		},
-		{
-			"from": 8,
+			"from": 5,
 			"from_pin": "passed",
 			"to": 9,
 			"to_pin": "pick"
 		},
 		{
-			"from": 8,
-			"from_pin": "passed",
-			"to": 10,
-			"to_pin": "trigger"
+			"from": 5,
+			"from_pin": "clip_set",
+			"to": 9,
+			"to_pin": "key"
 		},
 		{
-			"from": 8,
+			"from": 5,
 			"from_pin": "passed",
-			"to": 15,
+			"to": 10,
 			"to_pin": "trigger"
 		},
 		{
@@ -79,28 +61,208 @@
 			"to_pin": "pitch"
 		},
 		{
-			"from": 11,
-			"from_pin": "audio",
+			"from": 5,
+			"from_pin": "passed",
 			"to": 12,
-			"to_pin": "audio"
+			"to_pin": "pick"
+		},
+		{
+			"from": 5,
+			"from_pin": "clip_set",
+			"to": 12,
+			"to_pin": "key"
+		},
+		{
+			"from": 5,
+			"from_pin": "passed",
+			"to": 13,
+			"to_pin": "trigger"
 		},
 		{
 			"from": 12,
+			"from_pin": "clip",
+			"to": 14,
+			"to_pin": "clip"
+		},
+		{
+			"from": 12,
+			"from_pin": "picked",
+			"to": 14,
+			"to_pin": "play"
+		},
+		{
+			"from": 13,
+			"from_pin": "value",
+			"to": 14,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 5,
+			"from_pin": "gain",
+			"to": 15,
+			"to_pin": "x"
+		},
+		{
+			"from": 11,
 			"from_pin": "audio",
 			"to": 16,
 			"to_pin": "audio"
 		},
 		{
+			"from": 15,
+			"from_pin": "y",
+			"to": 16,
+			"to_pin": "gain"
+		},
+		{
+			"from": 5,
+			"from_pin": "gain",
+			"to": 17,
+			"to_pin": "x"
+		},
+		{
 			"from": 14,
+			"from_pin": "audio",
+			"to": 18,
+			"to_pin": "audio"
+		},
+		{
+			"from": 17,
+			"from_pin": "y",
+			"to": 18,
+			"to_pin": "gain"
+		},
+		{
+			"from": 5,
+			"from_pin": "passed",
+			"to": 19,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 19,
+			"from_pin": "value",
+			"to": 20,
+			"to_pin": "x"
+		},
+		{
+			"from": 20,
+			"from_pin": "y",
+			"to": 21,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 5,
+			"from_pin": "passed",
+			"to": 21,
+			"to_pin": "play"
+		},
+		{
+			"from": 19,
+			"from_pin": "ended",
+			"to": 21,
+			"to_pin": "stop"
+		},
+		{
+			"from": 5,
+			"from_pin": "gain",
+			"to": 22,
+			"to_pin": "x"
+		},
+		{
+			"from": 19,
+			"from_pin": "value",
+			"to": 23,
+			"to_pin": "a"
+		},
+		{
+			"from": 22,
+			"from_pin": "y",
+			"to": 23,
+			"to_pin": "b"
+		},
+		{
+			"from": 21,
+			"from_pin": "audio",
+			"to": 24,
+			"to_pin": "audio"
+		},
+		{
+			"from": 23,
 			"from_pin": "result",
-			"to": 15,
+			"to": 24,
+			"to_pin": "gain"
+		},
+		{
+			"from": 16,
+			"from_pin": "audio",
+			"to": 25,
+			"to_pin": "a"
+		},
+		{
+			"from": 18,
+			"from_pin": "audio",
+			"to": 25,
+			"to_pin": "b"
+		},
+		{
+			"from": 24,
+			"from_pin": "audio",
+			"to": 25,
+			"to_pin": "c"
+		},
+		{
+			"from": 25,
+			"from_pin": "audio",
+			"to": 26,
+			"to_pin": "audio"
+		},
+		{
+			"from": 5,
+			"from_pin": "gain",
+			"to": 26,
+			"to_pin": "gain"
+		},
+		{
+			"from": 5,
+			"from_pin": "gain",
+			"to": 27,
+			"to_pin": "a"
+		},
+		{
+			"from": 5,
+			"from_pin": "passed",
+			"to": 28,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 27,
+			"from_pin": "result",
+			"to": 28,
 			"to_pin": "condition"
 		},
 		{
-			"from": 15,
+			"from": 28,
 			"from_pin": "true",
-			"to": 13,
+			"to": 29,
 			"to_pin": "show"
+		},
+		{
+			"from": 26,
+			"from_pin": "audio",
+			"to": 30,
+			"to_pin": "audio"
+		},
+		{
+			"from": 30,
+			"from_pin": "audio",
+			"to": 31,
+			"to_pin": "audio"
+		},
+		{
+			"from": 31,
+			"from_pin": "audio",
+			"to": 32,
+			"to_pin": "audio"
 		}
 	],
 	"format": "wavegraph",
@@ -142,7 +304,7 @@
 			"type": "enum"
 		}
 	],
-	"next_id": 17,
+	"next_id": 33,
 	"nodes": [
 		{
 			"id": 4,
@@ -156,45 +318,12 @@
 		{
 			"id": 5,
 			"position": [
-				0,
-				160
+				220,
+				121
 			],
 			"properties": {
-				"input": "impact_speed"
-			},
-			"type": "input"
-		},
-		{
-			"id": 6,
-			"position": [
-				0,
-				280
-			],
-			"properties": {
-				"input": "impact_mass"
-			},
-			"type": "input"
-		},
-		{
-			"id": 7,
-			"position": [
-				0,
-				400
-			],
-			"properties": {
-				"input": "impact_material"
-			},
-			"type": "input"
-		},
-		{
-			"id": 8,
-			"position": [
-				280,
-				100
-			],
-			"properties": {
-				"cooldown": 60,
-				"full_energy": 200,
+				"cooldown": 60.0,
+				"full_energy": 200.0,
 				"materials": "wood,metal,stone,glass,flesh,dirt",
 				"min_gain": 0.15,
 				"scope": "voice",
@@ -203,48 +332,93 @@
 			"type": "impact"
 		},
 		{
+			"id": 6,
+			"position": [
+				0,
+				114
+			],
+			"properties": {
+				"input": "impact_speed"
+			},
+			"type": "input"
+		},
+		{
+			"id": 7,
+			"position": [
+				0,
+				228
+			],
+			"properties": {
+				"input": "impact_mass"
+			},
+			"type": "input"
+		},
+		{
+			"id": 8,
+			"position": [
+				0,
+				342
+			],
+			"properties": {
+				"input": "impact_material"
+			},
+			"type": "input"
+		},
+		{
 			"id": 9,
 			"position": [
-				560,
-				0
+				480,
+				78
 			],
 			"properties": {
 				"no_repeat": 1,
 				"sets": [
 					{
 						"clips": [
-							"res://sounds/concrete_1.wav",
-							"res://sounds/concrete_2.wav"
+							"res://examples/world/sounds/wood_heavy_1.wav",
+							"res://examples/world/sounds/wood_heavy_2.wav",
+							"res://examples/world/sounds/wood_heavy_3.wav",
+							"res://examples/world/sounds/wood_heavy_4.wav"
 						]
 					},
 					{
 						"clips": [
-							"res://examples/weapon/sounds/shot_transient_1.wav",
-							"res://examples/weapon/sounds/shot_transient_2.wav"
+							"res://examples/world/sounds/metal_heavy_1.wav",
+							"res://examples/world/sounds/metal_heavy_2.wav",
+							"res://examples/world/sounds/metal_heavy_3.wav",
+							"res://examples/world/sounds/metal_heavy_4.wav"
 						]
 					},
 					{
 						"clips": [
-							"res://sounds/concrete_1.wav",
-							"res://sounds/concrete_2.wav",
-							"res://sounds/concrete_3.wav"
+							"res://examples/world/sounds/stone_heavy_1.wav",
+							"res://examples/world/sounds/stone_heavy_2.wav",
+							"res://examples/world/sounds/stone_heavy_3.wav",
+							"res://examples/world/sounds/stone_heavy_4.wav"
 						]
 					},
 					{
 						"clips": [
-							"res://examples/ui/sounds/ui_blip.wav"
+							"res://examples/world/sounds/glass_heavy_1.wav",
+							"res://examples/world/sounds/glass_heavy_2.wav",
+							"res://examples/world/sounds/glass_heavy_3.wav",
+							"res://examples/world/sounds/glass_heavy_4.wav"
 						]
 					},
 					{
 						"clips": [
-							"res://examples/weapon/sounds/shot_body.wav"
+							"res://examples/world/sounds/flesh_heavy_1.wav",
+							"res://examples/world/sounds/flesh_heavy_2.wav",
+							"res://examples/world/sounds/flesh_heavy_3.wav",
+							"res://examples/world/sounds/flesh_heavy_4.wav"
 						]
 					},
 					{
 						"clips": [
-							"res://sounds/gravel_1.wav",
-							"res://sounds/gravel_2.wav",
-							"res://sounds/gravel_3.wav"
+							"res://examples/world/sounds/dirt_heavy_1.wav",
+							"res://examples/world/sounds/dirt_heavy_2.wav",
+							"res://examples/world/sounds/dirt_heavy_3.wav",
+							"res://examples/world/sounds/dirt_heavy_4.wav"
 						]
 					}
 				]
@@ -254,11 +428,11 @@
 		{
 			"id": 10,
 			"position": [
-				560,
-				200
+				480,
+				378
 			],
 			"properties": {
-				"max": 1.5,
+				"max": 1.0,
 				"min": -1.5
 			},
 			"type": "random"
@@ -266,8 +440,8 @@
 		{
 			"id": 11,
 			"position": [
-				820,
-				0
+				776,
+				217
 			],
 			"properties": {},
 			"type": "play_clip"
@@ -275,30 +449,240 @@
 		{
 			"id": 12,
 			"position": [
-				1060,
-				0
+				480,
+				532
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/world/sounds/wood_light_1.wav",
+							"res://examples/world/sounds/wood_light_2.wav",
+							"res://examples/world/sounds/wood_light_3.wav",
+							"res://examples/world/sounds/wood_light_4.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://examples/world/sounds/metal_light_1.wav",
+							"res://examples/world/sounds/metal_light_2.wav",
+							"res://examples/world/sounds/metal_light_3.wav",
+							"res://examples/world/sounds/metal_light_4.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://examples/world/sounds/stone_light_1.wav",
+							"res://examples/world/sounds/stone_light_2.wav",
+							"res://examples/world/sounds/stone_light_3.wav",
+							"res://examples/world/sounds/stone_light_4.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://examples/world/sounds/glass_light_1.wav",
+							"res://examples/world/sounds/glass_light_2.wav",
+							"res://examples/world/sounds/glass_light_3.wav",
+							"res://examples/world/sounds/glass_light_4.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://examples/world/sounds/flesh_light_1.wav",
+							"res://examples/world/sounds/flesh_light_2.wav",
+							"res://examples/world/sounds/flesh_light_3.wav",
+							"res://examples/world/sounds/flesh_light_4.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://examples/world/sounds/dirt_light_1.wav",
+							"res://examples/world/sounds/dirt_light_2.wav",
+							"res://examples/world/sounds/dirt_light_3.wav",
+							"res://examples/world/sounds/dirt_light_4.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 13,
+			"position": [
+				480,
+				832
+			],
+			"properties": {
+				"max": 1.5,
+				"min": -1.0
+			},
+			"type": "random"
+		},
+		{
+			"id": 14,
+			"position": [
+				776,
+				671
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 15,
+			"position": [
+				480,
+				986
+			],
+			"properties": {
+				"points": [
+					0.0,
+					0.1,
+					0.5,
+					0.6,
+					1.0,
+					1.0
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 16,
+			"position": [
+				1072,
+				611
 			],
 			"properties": {},
 			"type": "gain"
 		},
 		{
-			"id": 13,
+			"id": 17,
 			"position": [
-				820,
-				300
+				480,
+				1120
 			],
 			"properties": {
-				"duration": 1500,
-				"priority": 1,
-				"text": "Loud crash {direction}"
+				"points": [
+					0.0,
+					1.0,
+					0.6,
+					0.6,
+					1.0,
+					0.25
+				]
 			},
-			"type": "caption"
+			"type": "curve"
 		},
 		{
-			"id": 14,
+			"id": 18,
 			"position": [
-				560,
-				360
+				1072,
+				1240
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 19,
+			"position": [
+				480,
+				1254
+			],
+			"properties": {
+				"attack": 1.0,
+				"decay": 140.0
+			},
+			"type": "envelope_ad"
+		},
+		{
+			"id": 20,
+			"position": [
+				776,
+				1264
+			],
+			"properties": {
+				"points": [
+					0.0,
+					38.0,
+					1.0,
+					95.0
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 21,
+			"position": [
+				1072,
+				1006
+			],
+			"properties": {
+				"level": 0.8,
+				"wave": "sine"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 22,
+			"position": [
+				480,
+				1408
+			],
+			"properties": {
+				"points": [
+					0.0,
+					0.0,
+					0.6,
+					0.0,
+					1.0,
+					0.7
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 23,
+			"position": [
+				776,
+				1398
+			],
+			"properties": {
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 24,
+			"position": [
+				1332,
+				1232
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 25,
+			"position": [
+				1592,
+				968
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 26,
+			"position": [
+				1852,
+				594
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 27,
+			"position": [
+				480,
+				1542
 			],
 			"properties": {
 				"b": 0.8,
@@ -307,19 +691,57 @@
 			"type": "compare"
 		},
 		{
-			"id": 15,
+			"id": 28,
 			"position": [
-				820,
-				420
+				776,
+				852
 			],
 			"properties": {},
 			"type": "switch"
 		},
 		{
-			"id": 16,
+			"id": 29,
 			"position": [
-				1300,
-				0
+				1072,
+				832
+			],
+			"properties": {
+				"duration": 1500.0,
+				"priority": 1.0,
+				"text": "Loud crash {direction}"
+			},
+			"type": "caption"
+		},
+		{
+			"id": 30,
+			"position": [
+				2112,
+				574
+			],
+			"properties": {
+				"damping": 0.6,
+				"mix": 0.08,
+				"room": 0.35
+			},
+			"type": "reverb"
+		},
+		{
+			"id": 31,
+			"position": [
+				2372,
+				584
+			],
+			"properties": {
+				"ceiling": -1.5,
+				"release": 60.0
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 32,
+			"position": [
+				2632,
+				594
 			],
 			"properties": {
 				"hold": false

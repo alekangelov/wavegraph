@@ -1,14 +1,16 @@
 # Weapon example
 
-A gunshot built from three layers that keep exact timing:
+A gunshot built like a game weapon: five layers of real recordings, each with its own random pick, pitch and gain, and exact timing (Trigger Delay):
 
-- **Crack** (one of three transients, re-pitched up to ±0.7 semitones each shot)
-- **Body** 12 ms later (a low thump; shares the crack's pitch offset)
-- **Tail** 40 ms later (a long decay)
+- **Crack**: one of six close-mic'd shot transients (160 ms), re-pitched up to ±0.8 semitones.
+- **Body**: one of six black-powder shots, the weight of the shot (±1 semitone).
+- **Sub**: a low-frequency boom under it, pitched down 0-2 semitones.
+- **Mechanism**: the action cycling 56 ms later (one of three metal clicks), only audible up close.
+- **Tail**: the shot's echo off the surroundings, 40 ms in, 1.1 s long (unpitched so every shot's length is exact).
 
-**Distance** (0 = close, 1 = far) is captured when each shot starts: far shots have less crack, more tail, and a duller tone (a low-pass from 12 kHz down to 2.5 kHz).
+**Distance** (0 = close, 1 = far) is captured when each shot starts: far shots lose crack, body, sub and mechanism, keep more tail, and get duller (a low-pass from 18 kHz down to 2.2 kHz). A presence EQ, a gentle compressor and a limiter finish it.
 
-What you should hear: sharp, punchy shots up close; muffled, roomier ones far away. Rapid fire overlaps without cutting earlier shots short (Max Polyphony 8).
+What you should hear: a sharp, heavy shot with a mechanical click and a room tail up close; a distant, muffled report with a long echo far away. Rapid fire overlaps without cutting earlier shots short (Max Polyphony 8).
 
 ## Try it
 
@@ -26,4 +28,4 @@ func fire(distance_to_listener: float) -> void:
 	shot.play()
 ```
 
-The sounds in `sounds/` are synthesized by `tools/make_example_sounds.py` and are CC0. Replace them with your own recordings: select the Random Clip node and drop new files onto its clip set.
+The clips in `sounds/` are CC0 recordings (Kenney and OpenGameArt; every file's source and processing is in [CREDITS.md](../../CREDITS.md)). Replace them with your own: select a Random Clip node and drop new files onto its clip set.

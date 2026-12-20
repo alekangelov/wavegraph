@@ -3,157 +3,415 @@
 		{
 			"from": 2,
 			"from_pin": "fire",
-			"to": 3,
+			"to": 4,
 			"to_pin": "pick"
 		},
 		{
 			"from": 2,
 			"from_pin": "fire",
-			"to": 4,
-			"to_pin": "trigger"
-		},
-		{
-			"from": 2,
-			"from_pin": "fire",
-			"to": 6,
-			"to_pin": "trigger"
-		},
-		{
-			"from": 2,
-			"from_pin": "fire",
-			"to": 9,
-			"to_pin": "trigger"
-		},
-		{
-			"from": 3,
-			"from_pin": "clip",
 			"to": 5,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 4,
+			"from_pin": "clip",
+			"to": 6,
 			"to_pin": "clip"
 		},
 		{
-			"from": 3,
+			"from": 4,
 			"from_pin": "picked",
-			"to": 5,
+			"to": 6,
 			"to_pin": "play"
-		},
-		{
-			"from": 4,
-			"from_pin": "value",
-			"to": 5,
-			"to_pin": "pitch"
-		},
-		{
-			"from": 4,
-			"from_pin": "value",
-			"to": 8,
-			"to_pin": "pitch"
 		},
 		{
 			"from": 5,
-			"from_pin": "audio",
-			"to": 15,
-			"to_pin": "a"
+			"from_pin": "value",
+			"to": 6,
+			"to_pin": "pitch"
 		},
 		{
-			"from": 6,
-			"from_pin": "fire",
+			"from": 3,
+			"from_pin": "value",
 			"to": 7,
-			"to_pin": "pick"
+			"to_pin": "x"
 		},
 		{
-			"from": 7,
-			"from_pin": "clip",
+			"from": 2,
+			"from_pin": "fire",
 			"to": 8,
-			"to_pin": "clip"
-		},
-		{
-			"from": 7,
-			"from_pin": "picked",
-			"to": 8,
-			"to_pin": "play"
+			"to_pin": "trigger"
 		},
 		{
 			"from": 8,
-			"from_pin": "audio",
-			"to": 15,
+			"from_pin": "value",
+			"to": 9,
+			"to_pin": "a"
+		},
+		{
+			"from": 7,
+			"from_pin": "y",
+			"to": 9,
 			"to_pin": "b"
 		},
 		{
-			"from": 9,
-			"from_pin": "fire",
+			"from": 6,
+			"from_pin": "audio",
 			"to": 10,
+			"to_pin": "audio"
+		},
+		{
+			"from": 9,
+			"from_pin": "result",
+			"to": 10,
+			"to_pin": "gain"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 11,
 			"to_pin": "pick"
 		},
 		{
-			"from": 10,
-			"from_pin": "clip",
-			"to": 11,
-			"to_pin": "clip"
-		},
-		{
-			"from": 10,
-			"from_pin": "picked",
-			"to": 11,
-			"to_pin": "play"
+			"from": 2,
+			"from_pin": "fire",
+			"to": 12,
+			"to_pin": "trigger"
 		},
 		{
 			"from": 11,
-			"from_pin": "audio",
-			"to": 15,
-			"to_pin": "c"
+			"from_pin": "clip",
+			"to": 13,
+			"to_pin": "clip"
+		},
+		{
+			"from": 11,
+			"from_pin": "picked",
+			"to": 13,
+			"to_pin": "play"
 		},
 		{
 			"from": 12,
 			"from_pin": "value",
 			"to": 13,
-			"to_pin": "a"
+			"to_pin": "pitch"
 		},
 		{
-			"from": 12,
+			"from": 3,
 			"from_pin": "value",
 			"to": 14,
-			"to_pin": "a"
-		},
-		{
-			"from": 12,
-			"from_pin": "value",
-			"to": 16,
 			"to_pin": "x"
 		},
 		{
-			"from": 13,
-			"from_pin": "result",
+			"from": 2,
+			"from_pin": "fire",
 			"to": 15,
-			"to_pin": "gain_a"
-		},
-		{
-			"from": 14,
-			"from_pin": "result",
-			"to": 15,
-			"to_pin": "gain_c"
+			"to_pin": "trigger"
 		},
 		{
 			"from": 15,
+			"from_pin": "value",
+			"to": 16,
+			"to_pin": "a"
+		},
+		{
+			"from": 14,
+			"from_pin": "y",
+			"to": 16,
+			"to_pin": "b"
+		},
+		{
+			"from": 13,
 			"from_pin": "audio",
 			"to": 17,
 			"to_pin": "audio"
 		},
 		{
 			"from": 16,
-			"from_pin": "y",
+			"from_pin": "result",
 			"to": 17,
-			"to_pin": "cutoff"
+			"to_pin": "gain"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 18,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 19,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 18,
+			"from_pin": "clip",
+			"to": 20,
+			"to_pin": "clip"
+		},
+		{
+			"from": 18,
+			"from_pin": "picked",
+			"to": 20,
+			"to_pin": "play"
+		},
+		{
+			"from": 19,
+			"from_pin": "value",
+			"to": 20,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 3,
+			"from_pin": "value",
+			"to": 21,
+			"to_pin": "x"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 22,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 22,
+			"from_pin": "value",
+			"to": 23,
+			"to_pin": "a"
+		},
+		{
+			"from": 21,
+			"from_pin": "y",
+			"to": 23,
+			"to_pin": "b"
+		},
+		{
+			"from": 20,
+			"from_pin": "audio",
+			"to": 24,
+			"to_pin": "audio"
+		},
+		{
+			"from": 23,
+			"from_pin": "result",
+			"to": 24,
+			"to_pin": "gain"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 25,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 25,
+			"from_pin": "fire",
+			"to": 26,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 27,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 26,
+			"from_pin": "clip",
+			"to": 28,
+			"to_pin": "clip"
+		},
+		{
+			"from": 26,
+			"from_pin": "picked",
+			"to": 28,
+			"to_pin": "play"
+		},
+		{
+			"from": 27,
+			"from_pin": "value",
+			"to": 28,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 3,
+			"from_pin": "value",
+			"to": 29,
+			"to_pin": "x"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 30,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 30,
+			"from_pin": "value",
+			"to": 31,
+			"to_pin": "a"
+		},
+		{
+			"from": 29,
+			"from_pin": "y",
+			"to": 31,
+			"to_pin": "b"
+		},
+		{
+			"from": 28,
+			"from_pin": "audio",
+			"to": 32,
+			"to_pin": "audio"
+		},
+		{
+			"from": 31,
+			"from_pin": "result",
+			"to": 32,
+			"to_pin": "gain"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 33,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 33,
+			"from_pin": "fire",
+			"to": 34,
+			"to_pin": "pick"
+		},
+		{
+			"from": 34,
+			"from_pin": "clip",
+			"to": 35,
+			"to_pin": "clip"
+		},
+		{
+			"from": 34,
+			"from_pin": "picked",
+			"to": 35,
+			"to_pin": "play"
+		},
+		{
+			"from": 3,
+			"from_pin": "value",
+			"to": 36,
+			"to_pin": "x"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 37,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 37,
+			"from_pin": "value",
+			"to": 38,
+			"to_pin": "a"
+		},
+		{
+			"from": 36,
+			"from_pin": "y",
+			"to": 38,
+			"to_pin": "b"
+		},
+		{
+			"from": 35,
+			"from_pin": "audio",
+			"to": 39,
+			"to_pin": "audio"
+		},
+		{
+			"from": 38,
+			"from_pin": "result",
+			"to": 39,
+			"to_pin": "gain"
+		},
+		{
+			"from": 10,
+			"from_pin": "audio",
+			"to": 40,
+			"to_pin": "a"
 		},
 		{
 			"from": 17,
 			"from_pin": "audio",
-			"to": 18,
+			"to": 40,
+			"to_pin": "b"
+		},
+		{
+			"from": 24,
+			"from_pin": "audio",
+			"to": 40,
+			"to_pin": "c"
+		},
+		{
+			"from": 32,
+			"from_pin": "audio",
+			"to": 40,
+			"to_pin": "d"
+		},
+		{
+			"from": 40,
+			"from_pin": "audio",
+			"to": 41,
+			"to_pin": "a"
+		},
+		{
+			"from": 39,
+			"from_pin": "audio",
+			"to": 41,
+			"to_pin": "b"
+		},
+		{
+			"from": 3,
+			"from_pin": "value",
+			"to": 42,
+			"to_pin": "x"
+		},
+		{
+			"from": 41,
+			"from_pin": "audio",
+			"to": 43,
 			"to_pin": "audio"
 		},
 		{
-			"from": 18,
+			"from": 42,
+			"from_pin": "y",
+			"to": 43,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 43,
 			"from_pin": "audio",
-			"to": 19,
+			"to": 44,
+			"to_pin": "audio"
+		},
+		{
+			"from": 44,
+			"from_pin": "audio",
+			"to": 45,
+			"to_pin": "audio"
+		},
+		{
+			"from": 45,
+			"from_pin": "audio",
+			"to": 46,
+			"to_pin": "audio"
+		},
+		{
+			"from": 46,
+			"from_pin": "audio",
+			"to": 47,
+			"to_pin": "audio"
+		},
+		{
+			"from": 47,
+			"from_pin": "audio",
+			"to": 48,
 			"to_pin": "audio"
 		}
 	],
@@ -161,7 +419,7 @@
 	"format_version": 1,
 	"inputs": [
 		{
-			"default": 0,
+			"default": 0.0,
 			"id": 1,
 			"max": 1,
 			"min": 0,
@@ -171,13 +429,13 @@
 			"type": "float"
 		}
 	],
-	"next_id": 20,
+	"next_id": 49,
 	"nodes": [
 		{
 			"id": 2,
 			"position": [
 				0,
-				200
+				0
 			],
 			"properties": {},
 			"type": "on_play"
@@ -185,125 +443,8 @@
 		{
 			"id": 3,
 			"position": [
-				300,
-				0
-			],
-			"properties": {
-				"no_repeat": 1,
-				"sets": [
-					{
-						"clips": [
-							"res://examples/weapon/sounds/shot_transient_1.wav",
-							"res://examples/weapon/sounds/shot_transient_2.wav",
-							"res://examples/weapon/sounds/shot_transient_3.wav"
-						]
-					}
-				]
-			},
-			"type": "random_clip"
-		},
-		{
-			"id": 4,
-			"position": [
-				300,
-				220
-			],
-			"properties": {
-				"max": 0.7,
-				"min": -0.7
-			},
-			"type": "random"
-		},
-		{
-			"id": 5,
-			"position": [
-				600,
-				0
-			],
-			"properties": {},
-			"type": "play_clip"
-		},
-		{
-			"id": 6,
-			"position": [
-				300,
-				400
-			],
-			"properties": {
-				"time": 12
-			},
-			"type": "trigger_delay"
-		},
-		{
-			"id": 7,
-			"position": [
-				600,
-				400
-			],
-			"properties": {
-				"no_repeat": 1,
-				"sets": [
-					{
-						"clips": [
-							"res://examples/weapon/sounds/shot_body.wav"
-						]
-					}
-				]
-			},
-			"type": "random_clip"
-		},
-		{
-			"id": 8,
-			"position": [
-				900,
-				400
-			],
-			"properties": {},
-			"type": "play_clip"
-		},
-		{
-			"id": 9,
-			"position": [
-				300,
-				620
-			],
-			"properties": {
-				"time": 40
-			},
-			"type": "trigger_delay"
-		},
-		{
-			"id": 10,
-			"position": [
-				600,
-				620
-			],
-			"properties": {
-				"no_repeat": 1,
-				"sets": [
-					{
-						"clips": [
-							"res://examples/weapon/sounds/shot_tail.wav"
-						]
-					}
-				]
-			},
-			"type": "random_clip"
-		},
-		{
-			"id": 11,
-			"position": [
-				900,
-				620
-			],
-			"properties": {},
-			"type": "play_clip"
-		},
-		{
-			"id": 12,
-			"position": [
-				600,
-				860
+				0,
+				114
 			],
 			"properties": {
 				"input": "distance"
@@ -311,85 +452,581 @@
 			"type": "input"
 		},
 		{
-			"id": 13,
+			"id": 4,
 			"position": [
-				900,
-				860
+				220,
+				0
 			],
 			"properties": {
-				"b": -0.7,
-				"c": 1,
-				"op": "multiply_add"
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_crack_1.wav",
+							"res://examples/weapon/sounds/shot_crack_2.wav",
+							"res://examples/weapon/sounds/shot_crack_3.wav",
+							"res://examples/weapon/sounds/shot_crack_4.wav",
+							"res://examples/weapon/sounds/shot_crack_5.wav",
+							"res://examples/weapon/sounds/shot_crack_6.wav"
+						]
+					}
+				]
 			},
-			"type": "math"
+			"type": "random_clip"
 		},
 		{
-			"id": 14,
+			"id": 5,
 			"position": [
-				900,
-				1040
+				220,
+				280
 			],
 			"properties": {
-				"b": 0.8,
-				"c": 0.6,
-				"op": "multiply_add"
+				"max": 0.8,
+				"min": -0.8
 			},
-			"type": "math"
+			"type": "random"
 		},
 		{
-			"id": 15,
+			"id": 6,
 			"position": [
-				1200,
-				300
+				516,
+				125
 			],
 			"properties": {},
-			"type": "mix"
+			"type": "play_clip"
 		},
 		{
-			"id": 16,
+			"id": 7,
 			"position": [
-				1200,
-				860
+				220,
+				2410
 			],
 			"properties": {
 				"points": [
-					0,
-					12000,
-					1,
-					2500
+					0.0,
+					1.0,
+					0.5,
+					0.35,
+					1.0,
+					0.1
 				]
 			},
 			"type": "curve"
 		},
 		{
-			"id": 17,
+			"id": 8,
 			"position": [
-				1500,
-				300
+				220,
+				434
 			],
 			"properties": {
-				"mode": "lowpass"
+				"max": 1.0,
+				"min": 0.85
 			},
-			"type": "filter"
+			"type": "random"
+		},
+		{
+			"id": 9,
+			"position": [
+				516,
+				1419
+			],
+			"properties": {
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 10,
+			"position": [
+				812,
+				787
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 11,
+			"position": [
+				220,
+				588
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_body_1.wav",
+							"res://examples/weapon/sounds/shot_body_2.wav",
+							"res://examples/weapon/sounds/shot_body_3.wav",
+							"res://examples/weapon/sounds/shot_body_4.wav",
+							"res://examples/weapon/sounds/shot_body_5.wav",
+							"res://examples/weapon/sounds/shot_body_6.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 12,
+			"position": [
+				220,
+				868
+			],
+			"properties": {
+				"max": 0.6,
+				"min": -1.2
+			},
+			"type": "random"
+		},
+		{
+			"id": 13,
+			"position": [
+				516,
+				713
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 14,
+			"position": [
+				220,
+				2544
+			],
+			"properties": {
+				"points": [
+					0.0,
+					0.9,
+					1.0,
+					0.4
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 15,
+			"position": [
+				220,
+				1022
+			],
+			"properties": {
+				"max": 1.0,
+				"min": 0.8
+			},
+			"type": "random"
+		},
+		{
+			"id": 16,
+			"position": [
+				516,
+				1856
+			],
+			"properties": {
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 17,
+			"position": [
+				812,
+				1299
+			],
+			"properties": {},
+			"type": "gain"
 		},
 		{
 			"id": 18,
 			"position": [
-				1800,
-				300
+				220,
+				1176
 			],
 			"properties": {
-				"ceiling": -1
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_sub_1.wav",
+							"res://examples/weapon/sounds/shot_sub_2.wav"
+						]
+					}
+				]
 			},
-			"type": "limiter"
+			"type": "random_clip"
 		},
 		{
 			"id": 19,
 			"position": [
-				2100,
-				300
+				220,
+				1372
+			],
+			"properties": {
+				"max": 0.0,
+				"min": -2.0
+			},
+			"type": "random"
+		},
+		{
+			"id": 20,
+			"position": [
+				516,
+				1245
 			],
 			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 21,
+			"position": [
+				220,
+				2678
+			],
+			"properties": {
+				"points": [
+					0.0,
+					0.5,
+					1.0,
+					0.2
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 22,
+			"position": [
+				220,
+				1526
+			],
+			"properties": {
+				"max": 0.9,
+				"min": 0.7
+			},
+			"type": "random"
+		},
+		{
+			"id": 23,
+			"position": [
+				516,
+				2097
+			],
+			"properties": {
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 24,
+			"position": [
+				812,
+				1686
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 25,
+			"position": [
+				220,
+				1680
+			],
+			"properties": {
+				"time": 56.0
+			},
+			"type": "trigger_delay"
+		},
+		{
+			"id": 26,
+			"position": [
+				516,
+				1638
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_mech_1.wav",
+							"res://examples/weapon/sounds/shot_mech_2.wav",
+							"res://examples/weapon/sounds/shot_mech_3.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 27,
+			"position": [
+				220,
+				1814
+			],
+			"properties": {
+				"max": 0.6,
+				"min": -0.6
+			},
+			"type": "random"
+		},
+		{
+			"id": 28,
+			"position": [
+				812,
+				1820
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 29,
+			"position": [
+				220,
+				2812
+			],
+			"properties": {
+				"points": [
+					0.0,
+					0.35,
+					0.4,
+					0.1,
+					1.0,
+					0.0
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 30,
+			"position": [
+				220,
+				1968
+			],
+			"properties": {
+				"max": 1.0,
+				"min": 0.7
+			},
+			"type": "random"
+		},
+		{
+			"id": 31,
+			"position": [
+				516,
+				2468
+			],
+			"properties": {
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 32,
+			"position": [
+				1108,
+				2159
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 33,
+			"position": [
+				220,
+				2122
+			],
+			"properties": {
+				"time": 40.0
+			},
+			"type": "trigger_delay"
+		},
+		{
+			"id": 34,
+			"position": [
+				516,
+				2251
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/weapon/sounds/shot_tail_1.wav",
+							"res://examples/weapon/sounds/shot_tail_2.wav",
+							"res://examples/weapon/sounds/shot_tail_3.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 35,
+			"position": [
+				812,
+				2272
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 36,
+			"position": [
+				220,
+				2946
+			],
+			"properties": {
+				"points": [
+					0.0,
+					0.55,
+					1.0,
+					0.9
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 37,
+			"position": [
+				220,
+				2256
+			],
+			"properties": {
+				"max": 1.0,
+				"min": 0.85
+			},
+			"type": "random"
+		},
+		{
+			"id": 38,
+			"position": [
+				516,
+				2622
+			],
+			"properties": {
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 39,
+			"position": [
+				1108,
+				2462
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 40,
+			"position": [
+				1368,
+				1423
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 41,
+			"position": [
+				1628,
+				1913
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 42,
+			"position": [
+				220,
+				3080
+			],
+			"properties": {
+				"points": [
+					0.0,
+					18000.0,
+					0.5,
+					6000.0,
+					1.0,
+					2200.0
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 43,
+			"position": [
+				1888,
+				2516
+			],
+			"properties": {
+				"mode": "lowpass",
+				"resonance": 0.7
+			},
+			"type": "filter"
+		},
+		{
+			"id": 44,
+			"position": [
+				2148,
+				2466
+			],
+			"properties": {
+				"high_freq": 9000.0,
+				"high_gain": 0.0,
+				"low_freq": 100.0,
+				"low_gain": 0.0,
+				"mid_freq": 2500.0,
+				"mid_gain": 2.5,
+				"mid_q": 0.8
+			},
+			"type": "eq"
+		},
+		{
+			"id": 45,
+			"position": [
+				2408,
+				2476
+			],
+			"properties": {
+				"attack": 1.0,
+				"makeup": 0.0,
+				"ratio": 3.0,
+				"release": 120.0,
+				"threshold": -10.0
+			},
+			"type": "compressor"
+		},
+		{
+			"id": 46,
+			"position": [
+				2668,
+				2526
+			],
+			"properties": {
+				"gain": 1.35
+			},
+			"type": "gain"
+		},
+		{
+			"id": 47,
+			"position": [
+				2928,
+				2516
+			],
+			"properties": {
+				"ceiling": -1.5,
+				"release": 80.0
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 48,
+			"position": [
+				3188,
+				2526
+			],
+			"properties": {
+				"hold": false
+			},
 			"type": "output"
 		}
 	],

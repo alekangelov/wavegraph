@@ -3,73 +3,487 @@
 		{
 			"from": 2,
 			"from_pin": "fire",
-			"to": 3,
-			"to_pin": "pick"
-		},
-		{
-			"from": 2,
-			"from_pin": "fire",
 			"to": 4,
 			"to_pin": "pick"
 		},
 		{
-			"from": 3,
+			"from": 4,
 			"from_pin": "clip",
 			"to": 5,
 			"to_pin": "clip"
 		},
 		{
-			"from": 3,
+			"from": 4,
 			"from_pin": "picked",
 			"to": 5,
-			"to_pin": "play"
-		},
-		{
-			"from": 4,
-			"from_pin": "clip",
-			"to": 6,
-			"to_pin": "clip"
-		},
-		{
-			"from": 4,
-			"from_pin": "picked",
-			"to": 6,
 			"to_pin": "play"
 		},
 		{
 			"from": 5,
 			"from_pin": "audio",
+			"to": 6,
+			"to_pin": "audio"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 7,
+			"to_pin": "pick"
+		},
+		{
+			"from": 7,
+			"from_pin": "clip",
+			"to": 8,
+			"to_pin": "clip"
+		},
+		{
+			"from": 7,
+			"from_pin": "picked",
+			"to": 8,
+			"to_pin": "play"
+		},
+		{
+			"from": 8,
+			"from_pin": "audio",
 			"to": 9,
-			"to_pin": "a"
+			"to_pin": "audio"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 10,
+			"to_pin": "start"
+		},
+		{
+			"from": 10,
+			"from_pin": "fire",
+			"to": 11,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 11,
+			"from_pin": "passed",
+			"to": 12,
+			"to_pin": "pick"
+		},
+		{
+			"from": 11,
+			"from_pin": "passed",
+			"to": 13,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 12,
+			"from_pin": "clip",
+			"to": 14,
+			"to_pin": "clip"
+		},
+		{
+			"from": 12,
+			"from_pin": "picked",
+			"to": 14,
+			"to_pin": "play"
+		},
+		{
+			"from": 13,
+			"from_pin": "value",
+			"to": 14,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 11,
+			"from_pin": "passed",
+			"to": 15,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 14,
+			"from_pin": "audio",
+			"to": 16,
+			"to_pin": "audio"
+		},
+		{
+			"from": 15,
+			"from_pin": "value",
+			"to": 16,
+			"to_pin": "gain"
+		},
+		{
+			"from": 16,
+			"from_pin": "audio",
+			"to": 17,
+			"to_pin": "audio"
+		},
+		{
+			"from": 11,
+			"from_pin": "passed",
+			"to": 18,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 18,
+			"from_pin": "value",
+			"to": 17,
+			"to_pin": "pan"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 19,
+			"to_pin": "start"
+		},
+		{
+			"from": 19,
+			"from_pin": "fire",
+			"to": 20,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 20,
+			"from_pin": "passed",
+			"to": 21,
+			"to_pin": "pick"
+		},
+		{
+			"from": 20,
+			"from_pin": "passed",
+			"to": 22,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 21,
+			"from_pin": "clip",
+			"to": 23,
+			"to_pin": "clip"
+		},
+		{
+			"from": 21,
+			"from_pin": "picked",
+			"to": 23,
+			"to_pin": "play"
+		},
+		{
+			"from": 22,
+			"from_pin": "value",
+			"to": 23,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 20,
+			"from_pin": "passed",
+			"to": 24,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 23,
+			"from_pin": "audio",
+			"to": 25,
+			"to_pin": "audio"
+		},
+		{
+			"from": 24,
+			"from_pin": "value",
+			"to": 25,
+			"to_pin": "gain"
+		},
+		{
+			"from": 25,
+			"from_pin": "audio",
+			"to": 26,
+			"to_pin": "audio"
+		},
+		{
+			"from": 20,
+			"from_pin": "passed",
+			"to": 27,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 27,
+			"from_pin": "value",
+			"to": 26,
+			"to_pin": "pan"
 		},
 		{
 			"from": 6,
 			"from_pin": "audio",
-			"to": 7,
-			"to_pin": "audio"
-		},
-		{
-			"from": 7,
-			"from_pin": "audio",
-			"to": 9,
-			"to_pin": "b"
-		},
-		{
-			"from": 8,
-			"from_pin": "value",
-			"to": 9,
-			"to_pin": "state"
+			"to": 28,
+			"to_pin": "a"
 		},
 		{
 			"from": 9,
 			"from_pin": "audio",
-			"to": 10,
+			"to": 28,
+			"to_pin": "b"
+		},
+		{
+			"from": 17,
+			"from_pin": "audio",
+			"to": 28,
+			"to_pin": "c"
+		},
+		{
+			"from": 26,
+			"from_pin": "audio",
+			"to": 28,
+			"to_pin": "d"
+		},
+		{
+			"from": 28,
+			"from_pin": "audio",
+			"to": 29,
 			"to_pin": "audio"
 		},
 		{
-			"from": 10,
+			"from": 2,
+			"from_pin": "fire",
+			"to": 30,
+			"to_pin": "start"
+		},
+		{
+			"from": 30,
+			"from_pin": "fire",
+			"to": 31,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 31,
+			"from_pin": "passed",
+			"to": 32,
+			"to_pin": "pick"
+		},
+		{
+			"from": 31,
+			"from_pin": "passed",
+			"to": 33,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 32,
+			"from_pin": "clip",
+			"to": 34,
+			"to_pin": "clip"
+		},
+		{
+			"from": 32,
+			"from_pin": "picked",
+			"to": 34,
+			"to_pin": "play"
+		},
+		{
+			"from": 33,
+			"from_pin": "value",
+			"to": 34,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 31,
+			"from_pin": "passed",
+			"to": 35,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 34,
 			"from_pin": "audio",
-			"to": 11,
+			"to": 36,
+			"to_pin": "audio"
+		},
+		{
+			"from": 35,
+			"from_pin": "value",
+			"to": 36,
+			"to_pin": "gain"
+		},
+		{
+			"from": 36,
+			"from_pin": "audio",
+			"to": 37,
+			"to_pin": "audio"
+		},
+		{
+			"from": 31,
+			"from_pin": "passed",
+			"to": 38,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 38,
+			"from_pin": "value",
+			"to": 37,
+			"to_pin": "pan"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 39,
+			"to_pin": "start"
+		},
+		{
+			"from": 39,
+			"from_pin": "fire",
+			"to": 40,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 40,
+			"from_pin": "passed",
+			"to": 41,
+			"to_pin": "pick"
+		},
+		{
+			"from": 40,
+			"from_pin": "passed",
+			"to": 42,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 41,
+			"from_pin": "clip",
+			"to": 43,
+			"to_pin": "clip"
+		},
+		{
+			"from": 41,
+			"from_pin": "picked",
+			"to": 43,
+			"to_pin": "play"
+		},
+		{
+			"from": 42,
+			"from_pin": "value",
+			"to": 43,
+			"to_pin": "pitch"
+		},
+		{
+			"from": 40,
+			"from_pin": "passed",
+			"to": 44,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 43,
+			"from_pin": "audio",
+			"to": 45,
+			"to_pin": "audio"
+		},
+		{
+			"from": 44,
+			"from_pin": "value",
+			"to": 45,
+			"to_pin": "gain"
+		},
+		{
+			"from": 45,
+			"from_pin": "audio",
+			"to": 46,
+			"to_pin": "audio"
+		},
+		{
+			"from": 40,
+			"from_pin": "passed",
+			"to": 47,
+			"to_pin": "trigger"
+		},
+		{
+			"from": 47,
+			"from_pin": "value",
+			"to": 46,
+			"to_pin": "pan"
+		},
+		{
+			"from": 37,
+			"from_pin": "audio",
+			"to": 48,
+			"to_pin": "a"
+		},
+		{
+			"from": 46,
+			"from_pin": "audio",
+			"to": 48,
+			"to_pin": "b"
+		},
+		{
+			"from": 48,
+			"from_pin": "audio",
+			"to": 49,
+			"to_pin": "audio"
+		},
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 50,
+			"to_pin": "pick"
+		},
+		{
+			"from": 50,
+			"from_pin": "clip",
+			"to": 51,
+			"to_pin": "clip"
+		},
+		{
+			"from": 50,
+			"from_pin": "picked",
+			"to": 51,
+			"to_pin": "play"
+		},
+		{
+			"from": 51,
+			"from_pin": "audio",
+			"to": 52,
+			"to_pin": "audio"
+		},
+		{
+			"from": 52,
+			"from_pin": "audio",
+			"to": 53,
+			"to_pin": "a"
+		},
+		{
+			"from": 49,
+			"from_pin": "audio",
+			"to": 53,
+			"to_pin": "b"
+		},
+		{
+			"from": 53,
+			"from_pin": "audio",
+			"to": 54,
+			"to_pin": "audio"
+		},
+		{
+			"from": 29,
+			"from_pin": "audio",
+			"to": 55,
+			"to_pin": "a"
+		},
+		{
+			"from": 54,
+			"from_pin": "audio",
+			"to": 55,
+			"to_pin": "b"
+		},
+		{
+			"from": 3,
+			"from_pin": "value",
+			"to": 55,
+			"to_pin": "state"
+		},
+		{
+			"from": 55,
+			"from_pin": "audio",
+			"to": 56,
+			"to_pin": "audio"
+		},
+		{
+			"from": 56,
+			"from_pin": "audio",
+			"to": 57,
+			"to_pin": "audio"
+		},
+		{
+			"from": 57,
+			"from_pin": "audio",
+			"to": 58,
 			"to_pin": "audio"
 		}
 	],
@@ -88,13 +502,13 @@
 			"type": "enum"
 		}
 	],
-	"next_id": 12,
+	"next_id": 59,
 	"nodes": [
 		{
 			"id": 2,
 			"position": [
 				0,
-				150
+				0
 			],
 			"properties": {},
 			"type": "on_play"
@@ -102,7 +516,18 @@
 		{
 			"id": 3,
 			"position": [
-				300,
+				0,
+				114
+			],
+			"properties": {
+				"input": "place"
+			},
+			"type": "input"
+		},
+		{
+			"id": 4,
+			"position": [
+				220,
 				0
 			],
 			"properties": {
@@ -110,25 +535,7 @@
 				"sets": [
 					{
 						"clips": [
-							"res://examples/ambience/sounds/forest_loop.wav"
-						]
-					}
-				]
-			},
-			"type": "random_clip"
-		},
-		{
-			"id": 4,
-			"position": [
-				300,
-				320
-			],
-			"properties": {
-				"no_repeat": 1,
-				"sets": [
-					{
-						"clips": [
-							"res://examples/ambience/sounds/cave_loop.wav"
+							"res://examples/ambience/sounds/forest_bed.wav"
 						]
 					}
 				]
@@ -138,77 +545,654 @@
 		{
 			"id": 5,
 			"position": [
-				600,
+				516,
 				0
 			],
 			"properties": {
-				"crossfade": 400
+				"crossfade": 400.0
 			},
 			"type": "loop_clip"
 		},
 		{
 			"id": 6,
 			"position": [
-				600,
-				320
+				812,
+				30
 			],
 			"properties": {
-				"crossfade": 400
+				"gain": 1.0
 			},
-			"type": "loop_clip"
+			"type": "gain"
 		},
 		{
 			"id": 7,
 			"position": [
-				900,
-				320
+				220,
+				175
 			],
 			"properties": {
-				"mix": 0.35,
-				"room": 0.85
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/ambience/sounds/forest_wind.wav"
+						]
+					}
+				]
 			},
-			"type": "reverb"
+			"type": "random_clip"
 		},
 		{
 			"id": 8,
 			"position": [
-				600,
-				620
+				516,
+				194
 			],
 			"properties": {
-				"input": "place"
+				"crossfade": 400.0
 			},
-			"type": "input"
+			"type": "loop_clip"
 		},
 		{
 			"id": 9,
 			"position": [
-				1200,
-				150
+				812,
+				224
 			],
 			"properties": {
-				"time": 2000
+				"gain": 0.55
 			},
-			"type": "state_blend"
+			"type": "gain"
 		},
 		{
 			"id": 10,
 			"position": [
-				1500,
-				150
+				220,
+				350
 			],
 			"properties": {
-				"ceiling": -2
+				"interval": 2300.0
 			},
-			"type": "limiter"
+			"type": "trigger_repeat"
 		},
 		{
 			"id": 11,
 			"position": [
-				1800,
-				150
+				516,
+				388
+			],
+			"properties": {
+				"probability": 0.6
+			},
+			"type": "chance"
+		},
+		{
+			"id": 12,
+			"position": [
+				812,
+				358
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/ambience/sounds/bird_1.wav",
+							"res://examples/ambience/sounds/bird_2.wav",
+							"res://examples/ambience/sounds/bird_3.wav",
+							"res://examples/ambience/sounds/bird_4.wav",
+							"res://examples/ambience/sounds/bird_5.wav",
+							"res://examples/ambience/sounds/bird_6.wav",
+							"res://examples/ambience/sounds/bird_7.wav",
+							"res://examples/ambience/sounds/bird_8.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 13,
+			"position": [
+				812,
+				658
+			],
+			"properties": {
+				"max": 1.0,
+				"min": -1.5
+			},
+			"type": "random"
+		},
+		{
+			"id": 14,
+			"position": [
+				1108,
+				497
 			],
 			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 15,
+			"position": [
+				812,
+				812
+			],
+			"properties": {
+				"max": 0.7,
+				"min": 0.25
+			},
+			"type": "random"
+		},
+		{
+			"id": 16,
+			"position": [
+				1404,
+				669
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 17,
+			"position": [
+				1664,
+				823
+			],
+			"properties": {},
+			"type": "pan"
+		},
+		{
+			"id": 18,
+			"position": [
+				812,
+				966
+			],
+			"properties": {
+				"max": 0.85,
+				"min": -0.85
+			},
+			"type": "random"
+		},
+		{
+			"id": 19,
+			"position": [
+				220,
+				524
+			],
+			"properties": {
+				"interval": 3700.0
+			},
+			"type": "trigger_repeat"
+		},
+		{
+			"id": 20,
+			"position": [
+				516,
+				544
+			],
+			"properties": {
+				"probability": 0.5
+			},
+			"type": "chance"
+		},
+		{
+			"id": 21,
+			"position": [
+				812,
+				1120
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/ambience/sounds/bird_1.wav",
+							"res://examples/ambience/sounds/bird_2.wav",
+							"res://examples/ambience/sounds/bird_3.wav",
+							"res://examples/ambience/sounds/bird_4.wav",
+							"res://examples/ambience/sounds/bird_5.wav",
+							"res://examples/ambience/sounds/bird_6.wav",
+							"res://examples/ambience/sounds/bird_7.wav",
+							"res://examples/ambience/sounds/bird_8.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 22,
+			"position": [
+				812,
+				1420
+			],
+			"properties": {
+				"max": 0.0,
+				"min": -2.5
+			},
+			"type": "random"
+		},
+		{
+			"id": 23,
+			"position": [
+				1108,
+				1259
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 24,
+			"position": [
+				812,
+				1574
+			],
+			"properties": {
+				"max": 0.45,
+				"min": 0.15
+			},
+			"type": "random"
+		},
+		{
+			"id": 25,
+			"position": [
+				1404,
+				1431
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 26,
+			"position": [
+				1664,
+				1585
+			],
+			"properties": {},
+			"type": "pan"
+		},
+		{
+			"id": 27,
+			"position": [
+				812,
+				1728
+			],
+			"properties": {
+				"max": 0.85,
+				"min": -0.85
+			},
+			"type": "random"
+		},
+		{
+			"id": 28,
+			"position": [
+				1924,
+				605
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 29,
+			"position": [
+				2184,
+				645
+			],
+			"properties": {
+				"damping": 0.6,
+				"mix": 0.1,
+				"room": 0.55
+			},
+			"type": "reverb"
+		},
+		{
+			"id": 30,
+			"position": [
+				220,
+				698
+			],
+			"properties": {
+				"interval": 900.0
+			},
+			"type": "trigger_repeat"
+		},
+		{
+			"id": 31,
+			"position": [
+				516,
+				718
+			],
+			"properties": {
+				"probability": 0.45
+			},
+			"type": "chance"
+		},
+		{
+			"id": 32,
+			"position": [
+				812,
+				1882
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/ambience/sounds/drip_1.wav",
+							"res://examples/ambience/sounds/drip_2.wav",
+							"res://examples/ambience/sounds/drip_3.wav",
+							"res://examples/ambience/sounds/drip_4.wav",
+							"res://examples/ambience/sounds/drip_5.wav",
+							"res://examples/ambience/sounds/drip_6.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 33,
+			"position": [
+				812,
+				2162
+			],
+			"properties": {
+				"max": 2.0,
+				"min": -4.0
+			},
+			"type": "random"
+		},
+		{
+			"id": 34,
+			"position": [
+				1108,
+				2007
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 35,
+			"position": [
+				812,
+				2316
+			],
+			"properties": {
+				"max": 0.5,
+				"min": 0.15
+			},
+			"type": "random"
+		},
+		{
+			"id": 36,
+			"position": [
+				1404,
+				2177
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 37,
+			"position": [
+				1664,
+				2328
+			],
+			"properties": {},
+			"type": "pan"
+		},
+		{
+			"id": 38,
+			"position": [
+				812,
+				2470
+			],
+			"properties": {
+				"max": 0.85,
+				"min": -0.85
+			},
+			"type": "random"
+		},
+		{
+			"id": 39,
+			"position": [
+				220,
+				872
+			],
+			"properties": {
+				"interval": 1700.0
+			},
+			"type": "trigger_repeat"
+		},
+		{
+			"id": 40,
+			"position": [
+				516,
+				892
+			],
+			"properties": {
+				"probability": 0.35
+			},
+			"type": "chance"
+		},
+		{
+			"id": 41,
+			"position": [
+				812,
+				2624
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/ambience/sounds/drip_1.wav",
+							"res://examples/ambience/sounds/drip_2.wav",
+							"res://examples/ambience/sounds/drip_3.wav",
+							"res://examples/ambience/sounds/drip_4.wav",
+							"res://examples/ambience/sounds/drip_5.wav",
+							"res://examples/ambience/sounds/drip_6.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 42,
+			"position": [
+				812,
+				2904
+			],
+			"properties": {
+				"max": -2.0,
+				"min": -7.0
+			},
+			"type": "random"
+		},
+		{
+			"id": 43,
+			"position": [
+				1108,
+				2749
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 44,
+			"position": [
+				812,
+				3058
+			],
+			"properties": {
+				"max": 0.3,
+				"min": 0.1
+			},
+			"type": "random"
+		},
+		{
+			"id": 45,
+			"position": [
+				1404,
+				2919
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 46,
+			"position": [
+				1664,
+				3070
+			],
+			"properties": {},
+			"type": "pan"
+		},
+		{
+			"id": 47,
+			"position": [
+				812,
+				3212
+			],
+			"properties": {
+				"max": 0.85,
+				"min": -0.85
+			},
+			"type": "random"
+		},
+		{
+			"id": 48,
+			"position": [
+				1924,
+				2639
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 49,
+			"position": [
+				2184,
+				2679
+			],
+			"properties": {
+				"damping": 0.35,
+				"mix": 0.5,
+				"room": 0.92
+			},
+			"type": "reverb"
+		},
+		{
+			"id": 50,
+			"position": [
+				220,
+				1046
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/ambience/sounds/cave_bed.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 51,
+			"position": [
+				516,
+				1036
+			],
+			"properties": {
+				"crossfade": 400.0
+			},
+			"type": "loop_clip"
+		},
+		{
+			"id": 52,
+			"position": [
+				812,
+				3366
+			],
+			"properties": {
+				"gain": 1.0
+			},
+			"type": "gain"
+		},
+		{
+			"id": 53,
+			"position": [
+				2444,
+				2973
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 54,
+			"position": [
+				2704,
+				2973
+			],
+			"properties": {
+				"high_freq": 5000.0,
+				"high_gain": -4.0,
+				"low_freq": 150.0,
+				"low_gain": 2.0,
+				"mid_freq": 1000.0,
+				"mid_gain": 0.0,
+				"mid_q": 1.0
+			},
+			"type": "eq"
+		},
+		{
+			"id": 55,
+			"position": [
+				2964,
+				1227
+			],
+			"properties": {
+				"time": 2000.0
+			},
+			"type": "state_blend"
+		},
+		{
+			"id": 56,
+			"position": [
+				3224,
+				1267
+			],
+			"properties": {
+				"gain": 1.4
+			},
+			"type": "gain"
+		},
+		{
+			"id": 57,
+			"position": [
+				3484,
+				1257
+			],
+			"properties": {
+				"ceiling": -2.0,
+				"release": 300.0
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 58,
+			"position": [
+				3744,
+				1267
+			],
+			"properties": {
+				"hold": false
+			},
 			"type": "output"
 		}
 	],

@@ -4,109 +4,163 @@
 			"from": 1,
 			"from_pin": "fire",
 			"to": 2,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "clip",
+			"to": 3,
+			"to_pin": "clip"
+		},
+		{
+			"from": 2,
+			"from_pin": "picked",
+			"to": 3,
 			"to_pin": "play"
 		},
 		{
 			"from": 1,
 			"from_pin": "fire",
-			"to": 3,
-			"to_pin": "start"
+			"to": 4,
+			"to_pin": "pick"
 		},
 		{
-			"from": 2,
+			"from": 4,
+			"from_pin": "clip",
+			"to": 5,
+			"to_pin": "clip"
+		},
+		{
+			"from": 4,
+			"from_pin": "picked",
+			"to": 5,
+			"to_pin": "play"
+		},
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 6,
+			"to_pin": "play"
+		},
+		{
+			"from": 6,
 			"from_pin": "audio",
-			"to": 4,
-			"to_pin": "a"
+			"to": 7,
+			"to_pin": "audio"
 		},
 		{
 			"from": 3,
 			"from_pin": "audio",
-			"to": 4,
+			"to": 8,
+			"to_pin": "a"
+		},
+		{
+			"from": 5,
+			"from_pin": "audio",
+			"to": 8,
 			"to_pin": "b"
 		},
 		{
-			"from": 4,
+			"from": 7,
 			"from_pin": "audio",
 			"to": 8,
-			"to_pin": "audio"
+			"to_pin": "c"
 		},
 		{
-			"from": 5,
+			"from": 9,
 			"from_pin": "occlusion",
-			"to": 6,
+			"to": 10,
 			"to_pin": "x"
-		},
-		{
-			"from": 5,
-			"from_pin": "occlusion",
-			"to": 7,
-			"to_pin": "x"
-		},
-		{
-			"from": 5,
-			"from_pin": "room",
-			"to": 12,
-			"to_pin": "state"
-		},
-		{
-			"from": 6,
-			"from_pin": "y",
-			"to": 8,
-			"to_pin": "cutoff"
-		},
-		{
-			"from": 7,
-			"from_pin": "y",
-			"to": 9,
-			"to_pin": "gain"
 		},
 		{
 			"from": 8,
-			"from_pin": "audio",
-			"to": 9,
-			"to_pin": "audio"
-		},
-		{
-			"from": 9,
-			"from_pin": "audio",
-			"to": 10,
-			"to_pin": "audio"
-		},
-		{
-			"from": 9,
 			"from_pin": "audio",
 			"to": 11,
 			"to_pin": "audio"
 		},
 		{
-			"from": 9,
-			"from_pin": "audio",
-			"to": 12,
-			"to_pin": "a"
+			"from": 10,
+			"from_pin": "y",
+			"to": 11,
+			"to_pin": "cutoff"
 		},
 		{
-			"from": 10,
-			"from_pin": "audio",
+			"from": 9,
+			"from_pin": "occlusion",
 			"to": 12,
-			"to_pin": "b"
+			"to_pin": "x"
 		},
 		{
 			"from": 11,
 			"from_pin": "audio",
-			"to": 12,
-			"to_pin": "c"
+			"to": 13,
+			"to_pin": "audio"
 		},
 		{
 			"from": 12,
-			"from_pin": "audio",
+			"from_pin": "y",
 			"to": 13,
+			"to_pin": "gain"
+		},
+		{
+			"from": 13,
+			"from_pin": "audio",
+			"to": 14,
+			"to_pin": "audio"
+		},
+		{
+			"from": 13,
+			"from_pin": "audio",
+			"to": 15,
+			"to_pin": "audio"
+		},
+		{
+			"from": 13,
+			"from_pin": "audio",
+			"to": 16,
+			"to_pin": "a"
+		},
+		{
+			"from": 14,
+			"from_pin": "audio",
+			"to": 16,
+			"to_pin": "b"
+		},
+		{
+			"from": 15,
+			"from_pin": "audio",
+			"to": 16,
+			"to_pin": "c"
+		},
+		{
+			"from": 9,
+			"from_pin": "room",
+			"to": 16,
+			"to_pin": "state"
+		},
+		{
+			"from": 16,
+			"from_pin": "audio",
+			"to": 17,
+			"to_pin": "audio"
+		},
+		{
+			"from": 17,
+			"from_pin": "audio",
+			"to": 18,
+			"to_pin": "audio"
+		},
+		{
+			"from": 18,
+			"from_pin": "audio",
+			"to": 19,
 			"to_pin": "audio"
 		}
 	],
 	"format": "wavegraph",
 	"format_version": 1,
 	"inputs": [],
-	"next_id": 14,
+	"next_id": 20,
 	"nodes": [
 		{
 			"id": 1,
@@ -120,103 +174,166 @@
 		{
 			"id": 2,
 			"position": [
-				240,
-				-80
+				260,
+				0
 			],
 			"properties": {
-				"frequency": 110,
-				"level": 0.25,
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/world/sounds/machine_hum.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 3,
+			"position": [
+				556,
+				0
+			],
+			"properties": {
+				"crossfade": 200.0
+			},
+			"type": "loop_clip"
+		},
+		{
+			"id": 4,
+			"position": [
+				260,
+				175
+			],
+			"properties": {
+				"no_repeat": 1,
+				"sets": [
+					{
+						"clips": [
+							"res://examples/world/sounds/machine_whir.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 5,
+			"position": [
+				556,
+				194
+			],
+			"properties": {
+				"crossfade": 200.0
+			},
+			"type": "loop_clip"
+		},
+		{
+			"id": 6,
+			"position": [
+				260,
+				350
+			],
+			"properties": {
+				"frequency": 110.0,
+				"level": 0.12,
 				"wave": "saw"
 			},
 			"type": "oscillator"
 		},
 		{
-			"id": 3,
+			"id": 7,
 			"position": [
-				240,
-				120
+				556,
+				390
 			],
 			"properties": {
-				"color": "pink",
-				"level": 0.08
+				"cutoff": 700.0,
+				"mode": "lowpass",
+				"resonance": 1.0
 			},
-			"type": "noise"
+			"type": "filter"
 		},
 		{
-			"id": 4,
+			"id": 8,
 			"position": [
-				500,
-				0
+				852,
+				158
 			],
-			"properties": {},
+			"properties": {
+				"gain_a": 0.9,
+				"gain_b": 0.35
+			},
 			"type": "mix"
 		},
 		{
-			"id": 5,
+			"id": 9,
 			"position": [
-				240,
-				320
+				0,
+				114
 			],
 			"properties": {},
 			"type": "spatial_info"
 		},
 		{
-			"id": 6,
+			"id": 10,
 			"position": [
-				500,
-				260
+				260,
+				584
 			],
 			"properties": {
 				"points": [
-					0,
-					12000,
-					1,
-					600
+					0.0,
+					12000.0,
+					1.0,
+					600.0
 				]
 			},
 			"type": "curve"
 		},
 		{
-			"id": 7,
+			"id": 11,
 			"position": [
-				500,
-				420
+				1112,
+				391
+			],
+			"properties": {
+				"mode": "lowpass",
+				"resonance": 0.707
+			},
+			"type": "filter"
+		},
+		{
+			"id": 12,
+			"position": [
+				260,
+				718
 			],
 			"properties": {
 				"points": [
-					0,
-					1,
-					1,
+					0.0,
+					1.0,
+					1.0,
 					0.3
 				]
 			},
 			"type": "curve"
 		},
 		{
-			"id": 8,
+			"id": 13,
 			"position": [
-				760,
-				0
-			],
-			"properties": {
-				"mode": "lowpass"
-			},
-			"type": "filter"
-		},
-		{
-			"id": 9,
-			"position": [
-				1000,
-				0
+				1372,
+				560
 			],
 			"properties": {},
 			"type": "gain"
 		},
 		{
-			"id": 10,
+			"id": 14,
 			"position": [
-				1240,
-				120
+				1632,
+				540
 			],
 			"properties": {
 				"damping": 0.6,
@@ -226,10 +343,10 @@
 			"type": "reverb"
 		},
 		{
-			"id": 11,
+			"id": 15,
 			"position": [
-				1240,
-				300
+				1632,
+				714
 			],
 			"properties": {
 				"damping": 0.3,
@@ -239,21 +356,44 @@
 			"type": "reverb"
 		},
 		{
-			"id": 12,
+			"id": 16,
 			"position": [
-				1500,
-				0
+				1892,
+				462
 			],
 			"properties": {
-				"time": 400
+				"time": 400.0
 			},
 			"type": "state_blend"
 		},
 		{
-			"id": 13,
+			"id": 17,
 			"position": [
-				1760,
-				0
+				2152,
+				502
+			],
+			"properties": {
+				"gain": 0.45
+			},
+			"type": "gain"
+		},
+		{
+			"id": 18,
+			"position": [
+				2412,
+				492
+			],
+			"properties": {
+				"ceiling": -1.5,
+				"release": 60.0
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 19,
+			"position": [
+				2672,
+				502
 			],
 			"properties": {
 				"hold": false

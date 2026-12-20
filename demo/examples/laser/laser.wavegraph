@@ -1,13 +1,13 @@
 {
 	"connections": [
 		{
-			"from": 3,
+			"from": 4,
 			"from_pin": "value",
 			"to": 6,
 			"to_pin": "trigger"
 		},
 		{
-			"from": 3,
+			"from": 4,
 			"from_pin": "value",
 			"to": 7,
 			"to_pin": "gate"
@@ -16,102 +16,420 @@
 			"from": 4,
 			"from_pin": "value",
 			"to": 8,
-			"to_pin": "a"
+			"to_pin": "trigger"
 		},
 		{
-			"from": 5,
-			"from_pin": "fire",
-			"to": 11,
-			"to_pin": "play"
-		},
-		{
-			"from": 5,
-			"from_pin": "fire",
-			"to": 12,
-			"to_pin": "play"
-		},
-		{
-			"from": 6,
+			"from": 4,
 			"from_pin": "value",
 			"to": 9,
-			"to_pin": "a"
+			"to_pin": "trigger"
 		},
 		{
-			"from": 6,
+			"from": 4,
 			"from_pin": "value",
 			"to": 10,
-			"to_pin": "a"
+			"to_pin": "trigger"
 		},
 		{
-			"from": 7,
+			"from": 4,
 			"from_pin": "value",
-			"to": 15,
-			"to_pin": "gain"
-		},
-		{
-			"from": 8,
-			"from_pin": "result",
-			"to": 9,
-			"to_pin": "b"
-		},
-		{
-			"from": 9,
-			"from_pin": "result",
 			"to": 11,
-			"to_pin": "frequency"
+			"to_pin": "trigger"
 		},
 		{
-			"from": 9,
-			"from_pin": "result",
+			"from": 6,
+			"from_pin": "value",
 			"to": 12,
-			"to_pin": "frequency"
+			"to_pin": "x"
 		},
 		{
-			"from": 10,
-			"from_pin": "result",
-			"to": 14,
-			"to_pin": "cutoff"
-		},
-		{
-			"from": 11,
-			"from_pin": "audio",
+			"from": 5,
+			"from_pin": "value",
 			"to": 13,
 			"to_pin": "a"
 		},
 		{
 			"from": 12,
-			"from_pin": "audio",
-			"to": 13,
-			"to_pin": "b"
-		},
-		{
-			"from": 13,
-			"from_pin": "audio",
+			"from_pin": "y",
 			"to": 14,
-			"to_pin": "audio"
+			"to_pin": "a"
 		},
 		{
 			"from": 14,
-			"from_pin": "audio",
+			"from_pin": "result",
 			"to": 15,
-			"to_pin": "audio"
+			"to_pin": "a"
+		},
+		{
+			"from": 13,
+			"from_pin": "result",
+			"to": 15,
+			"to_pin": "b"
 		},
 		{
 			"from": 15,
-			"from_pin": "audio",
+			"from_pin": "result",
 			"to": 16,
-			"to_pin": "audio"
+			"to_pin": "a"
+		},
+		{
+			"from": 15,
+			"from_pin": "result",
+			"to": 17,
+			"to_pin": "a"
+		},
+		{
+			"from": 15,
+			"from_pin": "result",
+			"to": 18,
+			"to_pin": "a"
+		},
+		{
+			"from": 15,
+			"from_pin": "result",
+			"to": 19,
+			"to_pin": "a"
+		},
+		{
+			"from": 15,
+			"from_pin": "result",
+			"to": 20,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 20,
+			"to_pin": "play"
 		},
 		{
 			"from": 16,
-			"from_pin": "audio",
-			"to": 17,
-			"to_pin": "audio"
+			"from_pin": "result",
+			"to": 21,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 21,
+			"to_pin": "play"
 		},
 		{
 			"from": 17,
+			"from_pin": "result",
+			"to": 22,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 22,
+			"to_pin": "play"
+		},
+		{
+			"from": 19,
+			"from_pin": "result",
+			"to": 23,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 23,
+			"to_pin": "play"
+		},
+		{
+			"from": 18,
+			"from_pin": "result",
+			"to": 24,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 24,
+			"to_pin": "play"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 25,
+			"to_pin": "play"
+		},
+		{
+			"from": 15,
+			"from_pin": "result",
+			"to": 25,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 24,
 			"from_pin": "audio",
-			"to": 18,
+			"to": 25,
+			"to_pin": "fm"
+		},
+		{
+			"from": 8,
+			"from_pin": "value",
+			"to": 26,
+			"to_pin": "a"
+		},
+		{
+			"from": 14,
+			"from_pin": "result",
+			"to": 26,
+			"to_pin": "b"
+		},
+		{
+			"from": 26,
+			"from_pin": "result",
+			"to": 25,
+			"to_pin": "fm_depth"
+		},
+		{
+			"from": 20,
+			"from_pin": "audio",
+			"to": 27,
+			"to_pin": "a"
+		},
+		{
+			"from": 21,
+			"from_pin": "audio",
+			"to": 27,
+			"to_pin": "b"
+		},
+		{
+			"from": 22,
+			"from_pin": "audio",
+			"to": 27,
+			"to_pin": "c"
+		},
+		{
+			"from": 23,
+			"from_pin": "audio",
+			"to": 27,
+			"to_pin": "d"
+		},
+		{
+			"from": 6,
+			"from_pin": "value",
+			"to": 28,
+			"to_pin": "a"
+		},
+		{
+			"from": 27,
+			"from_pin": "audio",
+			"to": 29,
+			"to_pin": "audio"
+		},
+		{
+			"from": 28,
+			"from_pin": "result",
+			"to": 29,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 29,
+			"from_pin": "audio",
+			"to": 30,
+			"to_pin": "a"
+		},
+		{
+			"from": 25,
+			"from_pin": "audio",
+			"to": 30,
+			"to_pin": "b"
+		},
+		{
+			"from": 7,
+			"from_pin": "value",
+			"to": 31,
+			"to_pin": "a"
+		},
+		{
+			"from": 30,
+			"from_pin": "audio",
+			"to": 32,
+			"to_pin": "audio"
+		},
+		{
+			"from": 31,
+			"from_pin": "result",
+			"to": 32,
+			"to_pin": "gain"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 33,
+			"to_pin": "start"
+		},
+		{
+			"from": 33,
+			"from_pin": "audio",
+			"to": 34,
+			"to_pin": "audio"
+		},
+		{
+			"from": 9,
+			"from_pin": "value",
+			"to": 35,
+			"to_pin": "a"
+		},
+		{
+			"from": 34,
+			"from_pin": "audio",
+			"to": 36,
+			"to_pin": "audio"
+		},
+		{
+			"from": 35,
+			"from_pin": "result",
+			"to": 36,
+			"to_pin": "gain"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 37,
+			"to_pin": "start"
+		},
+		{
+			"from": 6,
+			"from_pin": "value",
+			"to": 38,
+			"to_pin": "a"
+		},
+		{
+			"from": 37,
+			"from_pin": "audio",
+			"to": 39,
+			"to_pin": "audio"
+		},
+		{
+			"from": 38,
+			"from_pin": "result",
+			"to": 39,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 11,
+			"from_pin": "value",
+			"to": 40,
+			"to_pin": "a"
+		},
+		{
+			"from": 39,
+			"from_pin": "audio",
+			"to": 41,
+			"to_pin": "audio"
+		},
+		{
+			"from": 40,
+			"from_pin": "result",
+			"to": 41,
+			"to_pin": "gain"
+		},
+		{
+			"from": 10,
+			"from_pin": "value",
+			"to": 42,
+			"to_pin": "x"
+		},
+		{
+			"from": 42,
+			"from_pin": "y",
+			"to": 43,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 3,
+			"from_pin": "fire",
+			"to": 43,
+			"to_pin": "play"
+		},
+		{
+			"from": 10,
+			"from_pin": "value",
+			"to": 44,
+			"to_pin": "a"
+		},
+		{
+			"from": 43,
+			"from_pin": "audio",
+			"to": 45,
+			"to_pin": "audio"
+		},
+		{
+			"from": 44,
+			"from_pin": "result",
+			"to": 45,
+			"to_pin": "gain"
+		},
+		{
+			"from": 32,
+			"from_pin": "audio",
+			"to": 46,
+			"to_pin": "a"
+		},
+		{
+			"from": 36,
+			"from_pin": "audio",
+			"to": 46,
+			"to_pin": "b"
+		},
+		{
+			"from": 41,
+			"from_pin": "audio",
+			"to": 46,
+			"to_pin": "c"
+		},
+		{
+			"from": 45,
+			"from_pin": "audio",
+			"to": 46,
+			"to_pin": "d"
+		},
+		{
+			"from": 46,
+			"from_pin": "audio",
+			"to": 47,
+			"to_pin": "audio"
+		},
+		{
+			"from": 47,
+			"from_pin": "audio",
+			"to": 48,
+			"to_pin": "audio"
+		},
+		{
+			"from": 48,
+			"from_pin": "audio",
+			"to": 49,
+			"to_pin": "audio"
+		},
+		{
+			"from": 49,
+			"from_pin": "audio",
+			"to": 50,
+			"to_pin": "audio"
+		},
+		{
+			"from": 50,
+			"from_pin": "audio",
+			"to": 51,
+			"to_pin": "audio"
+		},
+		{
+			"from": 51,
+			"from_pin": "audio",
+			"to": 52,
+			"to_pin": "audio"
+		},
+		{
+			"from": 52,
+			"from_pin": "audio",
+			"to": 53,
 			"to_pin": "audio"
 		}
 	],
@@ -136,13 +454,22 @@
 			"type": "float"
 		}
 	],
-	"next_id": 19,
+	"next_id": 54,
 	"nodes": [
 		{
 			"id": 3,
 			"position": [
 				0,
-				40
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 4,
+			"position": [
+				0,
+				114
 			],
 			"properties": {
 				"input": "fire"
@@ -150,10 +477,10 @@
 			"type": "input"
 		},
 		{
-			"id": 4,
+			"id": 5,
 			"position": [
 				0,
-				460
+				228
 			],
 			"properties": {
 				"input": "charge"
@@ -161,23 +488,14 @@
 			"type": "input"
 		},
 		{
-			"id": 5,
-			"position": [
-				440,
-				-120
-			],
-			"properties": {},
-			"type": "on_play"
-		},
-		{
 			"id": 6,
 			"position": [
 				220,
-				0
+				308
 			],
 			"properties": {
-				"attack": 1,
-				"decay": 260
+				"attack": 0.0,
+				"decay": 210.0
 			},
 			"type": "envelope_ad"
 		},
@@ -185,13 +503,13 @@
 			"id": 7,
 			"position": [
 				220,
-				200
+				462
 			],
 			"properties": {
-				"attack": 2,
-				"decay": 240,
-				"release": 40,
-				"sustain": 0
+				"attack": 1.0,
+				"decay": 320.0,
+				"release": 60.0,
+				"sustain": 0.0
 			},
 			"type": "adsr"
 		},
@@ -199,126 +517,552 @@
 			"id": 8,
 			"position": [
 				220,
-				440
+				676
 			],
 			"properties": {
-				"b": 1800,
+				"attack": 0.0,
+				"decay": 70.0
+			},
+			"type": "envelope_ad"
+		},
+		{
+			"id": 9,
+			"position": [
+				220,
+				830
+			],
+			"properties": {
+				"attack": 0.2,
+				"decay": 14.0
+			},
+			"type": "envelope_ad"
+		},
+		{
+			"id": 10,
+			"position": [
+				220,
+				984
+			],
+			"properties": {
+				"attack": 0.5,
+				"decay": 110.0
+			},
+			"type": "envelope_ad"
+		},
+		{
+			"id": 11,
+			"position": [
+				220,
+				1138
+			],
+			"properties": {
+				"attack": 4.0,
+				"decay": 260.0
+			},
+			"type": "envelope_ad"
+		},
+		{
+			"id": 12,
+			"position": [
+				480,
+				318
+			],
+			"properties": {
+				"points": [
+					0.0,
+					0.0,
+					0.25,
+					0.06,
+					0.5,
+					0.2,
+					0.75,
+					0.48,
+					1.0,
+					1.0
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 13,
+			"position": [
+				220,
+				1292
+			],
+			"properties": {
+				"b": 0.7,
+				"c": 0.75,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 14,
+			"position": [
+				740,
+				308
+			],
+			"properties": {
+				"b": 2700,
+				"c": 230,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 15,
+			"position": [
+				1000,
+				800
+			],
+			"properties": {
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 16,
+			"position": [
+				1260,
+				800
+			],
+			"properties": {
+				"b": 1.0087,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 17,
+			"position": [
+				1260,
+				954
+			],
+			"properties": {
+				"b": 0.9914,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 18,
+			"position": [
+				1260,
+				1108
+			],
+			"properties": {
+				"b": 2.41,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 19,
+			"position": [
+				1260,
+				1262
+			],
+			"properties": {
+				"b": 0.5,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 20,
+			"position": [
+				1260,
+				350
+			],
+			"properties": {
+				"level": 0.3,
+				"wave": "saw"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 21,
+			"position": [
+				1520,
+				350
+			],
+			"properties": {
+				"level": 0.26,
+				"wave": "saw"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 22,
+			"position": [
+				1520,
+				584
+			],
+			"properties": {
+				"level": 0.26,
+				"wave": "saw"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 23,
+			"position": [
+				1520,
+				1052
+			],
+			"properties": {
+				"level": 0.16,
+				"wave": "square"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 24,
+			"position": [
+				1520,
+				818
+			],
+			"properties": {
+				"level": 1.0,
+				"wave": "sine"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 25,
+			"position": [
+				1780,
+				492
+			],
+			"properties": {
+				"level": 0.45,
+				"wave": "sine"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 26,
+			"position": [
+				1000,
+				492
+			],
+			"properties": {
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 27,
+			"position": [
+				1780,
+				726
+			],
+			"properties": {},
+			"type": "mix"
+		},
+		{
+			"id": 28,
+			"position": [
+				480,
+				452
+			],
+			"properties": {
+				"b": 11000,
 				"c": 900,
 				"op": "multiply_add"
 			},
 			"type": "math"
 		},
 		{
-			"id": 9,
+			"id": 29,
 			"position": [
-				440,
-				0
-			],
-			"properties": {
-				"c": 140,
-				"op": "multiply_add"
-			},
-			"type": "math"
-		},
-		{
-			"id": 10,
-			"position": [
-				440,
-				200
-			],
-			"properties": {
-				"b": 5200,
-				"c": 400,
-				"op": "multiply_add"
-			},
-			"type": "math"
-		},
-		{
-			"id": 11,
-			"position": [
-				660,
-				0
-			],
-			"properties": {
-				"level": 0.35,
-				"wave": "saw"
-			},
-			"type": "oscillator"
-		},
-		{
-			"id": 12,
-			"position": [
-				660,
-				280
-			],
-			"properties": {
-				"level": 0.12,
-				"wave": "square"
-			},
-			"type": "oscillator"
-		},
-		{
-			"id": 13,
-			"position": [
-				880,
-				100
-			],
-			"properties": {},
-			"type": "mix"
-		},
-		{
-			"id": 14,
-			"position": [
-				1100,
-				100
+				2040,
+				614
 			],
 			"properties": {
 				"mode": "lowpass",
-				"resonance": 4
+				"resonance": 3.2
 			},
 			"type": "filter"
 		},
 		{
-			"id": 15,
+			"id": 30,
 			"position": [
-				1320,
-				160
+				2300,
+				523
+			],
+			"properties": {
+				"gain_b": 0.8
+			},
+			"type": "mix"
+		},
+		{
+			"id": 31,
+			"position": [
+				480,
+				760
+			],
+			"properties": {
+				"b": 1.0,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 32,
+			"position": [
+				2560,
+				677
 			],
 			"properties": {},
 			"type": "gain"
 		},
 		{
-			"id": 16,
+			"id": 33,
 			"position": [
-				1540,
-				160
+				220,
+				0
 			],
 			"properties": {
-				"depth": 3,
-				"mix": 0.4,
-				"rate": 0.6
+				"color": "white",
+				"level": 0.9
+			},
+			"type": "noise"
+		},
+		{
+			"id": 34,
+			"position": [
+				480,
+				0
+			],
+			"properties": {
+				"cutoff": 2600.0,
+				"mode": "highpass",
+				"resonance": 0.9
+			},
+			"type": "filter"
+		},
+		{
+			"id": 35,
+			"position": [
+				480,
+				914
+			],
+			"properties": {
+				"b": 1.0,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 36,
+			"position": [
+				740,
+				616
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 37,
+			"position": [
+				220,
+				154
+			],
+			"properties": {
+				"color": "pink",
+				"level": 0.6
+			},
+			"type": "noise"
+		},
+		{
+			"id": 38,
+			"position": [
+				480,
+				606
+			],
+			"properties": {
+				"b": 6000,
+				"c": 1800,
+				"op": "multiply_add"
+			},
+			"type": "math"
+		},
+		{
+			"id": 39,
+			"position": [
+				740,
+				462
+			],
+			"properties": {
+				"mode": "bandpass",
+				"resonance": 2.0
+			},
+			"type": "filter"
+		},
+		{
+			"id": 40,
+			"position": [
+				480,
+				1356
+			],
+			"properties": {
+				"b": 1.0,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 41,
+			"position": [
+				1000,
+				954
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 42,
+			"position": [
+				480,
+				1068
+			],
+			"properties": {
+				"points": [
+					0.0,
+					45.0,
+					1.0,
+					150.0
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 43,
+			"position": [
+				740,
+				750
+			],
+			"properties": {
+				"level": 0.9,
+				"wave": "sine"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 44,
+			"position": [
+				480,
+				1202
+			],
+			"properties": {
+				"b": 1.0,
+				"op": "multiply"
+			},
+			"type": "math"
+		},
+		{
+			"id": 45,
+			"position": [
+				1000,
+				1088
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 46,
+			"position": [
+				2820,
+				774
+			],
+			"properties": {
+				"gain_b": 0.55,
+				"gain_c": 0.35,
+				"gain_d": 0.8
+			},
+			"type": "mix"
+		},
+		{
+			"id": 47,
+			"position": [
+				3080,
+				824
+			],
+			"properties": {
+				"drive": 9.0,
+				"mix": 0.35
+			},
+			"type": "distortion"
+		},
+		{
+			"id": 48,
+			"position": [
+				3340,
+				814
+			],
+			"properties": {
+				"depth": 3.5,
+				"mix": 0.35,
+				"rate": 0.9
 			},
 			"type": "chorus"
 		},
 		{
-			"id": 17,
+			"id": 49,
 			"position": [
-				1760,
-				160
+				3600,
+				814
 			],
 			"properties": {
-				"feedback": 0.3,
-				"max_time_ms": 500,
-				"mix": 0.25,
-				"time": 140
+				"feedback": 0.32,
+				"max_time_ms": 500.0,
+				"mix": 0.22,
+				"time": 235.0
 			},
 			"type": "delay"
 		},
 		{
-			"id": 18,
+			"id": 50,
 			"position": [
-				1980,
-				160
+				3860,
+				814
+			],
+			"properties": {
+				"damping": 0.55,
+				"mix": 0.14,
+				"room": 0.55
+			},
+			"type": "reverb"
+		},
+		{
+			"id": 51,
+			"position": [
+				4120,
+				834
+			],
+			"properties": {
+				"gain": 0.42
+			},
+			"type": "gain"
+		},
+		{
+			"id": 52,
+			"position": [
+				4380,
+				824
+			],
+			"properties": {
+				"ceiling": -1.5,
+				"release": 80.0
+			},
+			"type": "limiter"
+		},
+		{
+			"id": 53,
+			"position": [
+				4640,
+				834
 			],
 			"properties": {
 				"hold": true

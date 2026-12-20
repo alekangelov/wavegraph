@@ -189,7 +189,8 @@ func _noise() -> void:
 	for f in out:
 		rms += f.x * f.x
 	rms = sqrt(rms / maxf(out.size(), 1))
-	check("Noise runs until Stop, then the voice ends", absi(out.size() - int(round(0.3 * rate))) <= 1, "%d frames" % out.size())
+	var over := out.size() - int(round(0.3 * rate))
+	check("Noise runs until Stop, fades out over 3 ms, then the voice ends", over >= 0 and over <= int(round(0.003 * rate)) + 1, "%d frames" % out.size())
 	check("white noise at level 0.5 has the right loudness", absf(rms - 0.5 / sqrt(3.0)) < 0.02, "rms %.3f" % rms)
 	g.reset_random()
 	check("noise is seeded: same seed, same noise", g.render_voice({}, int(rate)) == out)

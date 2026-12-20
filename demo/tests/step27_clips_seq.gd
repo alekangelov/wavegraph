@@ -215,7 +215,8 @@ func _loop_mode() -> void:
 	var bound := 0.5 * TAU * 220.0 / rate * 2.0
 	check("loop mode seams are click-free", _max_step(sf, 1, sf.size() - 2) < bound, "%.4f" % _max_step(sf, 1, sf.size() - 2))
 	var once := _clip_graph(PARTS, settings, {}, 0.5)
-	check("once mode still stops at once", once.render_voice({}, int(rate * 2)).size() == roundi(0.5 * rate))
+	var once_len := once.render_voice({}, int(rate * 2)).size() - roundi(0.5 * rate)
+	check("once mode stops at once with a 5 ms de-click fade", once_len >= 0 and once_len <= roundi(0.005 * rate) + 1, "%d extra frames" % once_len)
 
 
 func _defaults_unchanged() -> void:

@@ -31,3 +31,6 @@ demo/addons/wavegraph_testpack/
 # Not part of the bridge (local media tooling)
 demo/tools/media/
 dist/
+
+# The SDK sample pack, built from examples/sample_pack (step55)
+demo/addons/wavegraph_sample_pack/

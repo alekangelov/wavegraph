@@ -1,0 +1,18 @@
+{
+	"format": 1,
+	"id": "sample",
+	"name": "WaveGraph SDK Sample",
+	"version": "1.0.0",
+	"author": "WaveGraph",
+	"license": "Apache-2.0",
+	"description": "The node SDK's sample pack: Chirp (a seeded sine sweep) and Bitcrush.",
+	"homepage": "https://github.com/alekangelov/wavegraph/tree/main/examples/sample_pack",
+	"sdk_abi": 1,
+	"entry": "wavegraph_pack",
+	"gdextension": "wavegraph_sample_pack.gdextension",
+	"binaries": {
+		"windows.x86_64": "bin/wavegraph_sample_pack.windows.x86_64.dll",
+		"linux.x86_64": "bin/libwavegraph_sample_pack.linux.x86_64.so",
+		"macos.universal": "bin/libwavegraph_sample_pack.macos.universal.dylib"
+	}
+}

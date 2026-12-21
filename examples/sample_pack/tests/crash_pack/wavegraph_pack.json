@@ -1,0 +1,15 @@
+{
+	"format": 1,
+	"id": "crashtest",
+	"name": "Crash Test Pack",
+	"version": "1.0.0",
+	"author": "WaveGraph tests",
+	"license": "Apache-2.0",
+	"description": "Crashes when scanned. Tests only: Studio must survive it.",
+	"sdk_abi": 1,
+	"binaries": {
+		"windows.x86_64": "bin/wavegraph_crash_pack.windows.x86_64.dll",
+		"linux.x86_64": "bin/libwavegraph_crash_pack.linux.x86_64.so",
+		"macos.universal": "bin/libwavegraph_crash_pack.macos.universal.dylib"
+	}
+}

@@ -117,6 +117,25 @@ typedef struct WGPack {
 	int32_t node_count;
 } WGPack;
 
+/* --- Packs outside Godot ------------------------------------------------
+ * WaveGraph Studio, wgtool and other engines load a pack's shared library
+ * directly (no Godot, no godot-cpp). They look for one exported C function,
+ *
+ *     WG_PACK_EXPORT const WGPack *wavegraph_pack(void);
+ *
+ * (or the "entry" a pack's wavegraph_pack.json manifest names), which returns
+ * the same static WGPack the Godot singleton hands out. One library can carry
+ * both: this export and the GDExtension entry point (see the SDK sample pack). */
+#define WG_PACK_ENTRY_SYMBOL "wavegraph_pack"
+typedef const WGPack *(*WGPackEntryFn)(void);
+#if defined(_WIN32)
+#define WG_PACK_EXPORT __declspec(dllexport)
+#else
+#define WG_PACK_EXPORT __attribute__((visibility("default")))
+#endif
+/* The pack manifest (wavegraph_pack.json) format this SDK describes. */
+#define WG_PACK_MANIFEST_FORMAT 1
+
 #ifdef __cplusplus
 }
 #endif

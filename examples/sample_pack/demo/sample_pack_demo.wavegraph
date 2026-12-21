@@ -1,0 +1,77 @@
+{
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 2,
+			"to_pin": "play"
+		},
+		{
+			"from": 2,
+			"from_pin": "audio",
+			"to": 3,
+			"to_pin": "audio"
+		},
+		{
+			"from": 3,
+			"from_pin": "audio",
+			"to": 4,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [],
+	"next_id": 5,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 2,
+			"position": [
+				220,
+				0
+			],
+			"properties": {
+				"detune": 0.1,
+				"end": 160,
+				"length": 600,
+				"level": 0.6,
+				"start": 1800
+			},
+			"type": "sample_chirp"
+		},
+		{
+			"id": 3,
+			"position": [
+				480,
+				0
+			],
+			"properties": {
+				"bits": 5,
+				"downsample": 3,
+				"mix": 0.7
+			},
+			"type": "sample_bitcrush"
+		},
+		{
+			"id": 4,
+			"position": [
+				740,
+				0
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 1234
+}

@@ -145,7 +145,7 @@ Options: `GODOT_CPP=<path>`, `WG_SDK=<folder holding wavegraph/wg.h>` (default `
 - **Mixing:** voice registry calls through `wg_runtime_call` (`mix_set_category`, `mix_stats`, ...), `wg_duck_update`, `wg_hdr_update`, `wg_mix_blend_bus_level`.
 - **Captions, audit:** `wg_caption_pop`, `wg_mix_stats_get`, `wg_audit_*`.
 - **Banks, streaming, memory:** `wg_bank_load`, `wg_bank_graph` (a `wg_graph` that plays the bank's program), `wg_memory_stats_get`, `wg_memory_set_budget`, `wg_stream_configure`; a host calls `wg_stream_shutdown()` before the library goes away (the bridge does at extension shutdown). A runtime without threads (`wg_runtime_threads()` is 0) needs `wg_stream_pump()` once per frame on the main thread; `wg_platform_string()` names the build.
-- **Node packs:** a GDExtension pack registers a `WaveGraphPack...` singleton whose `get_wavegraph_pack()` returns the address of its `WGPack` (`include/wavegraph/wavegraph_sdk.h`); the bridge hands every such pack to the runtime (`wg_host.list_packs`).
+- **Node packs:** a GDExtension pack registers a `WaveGraphPack...` singleton whose `get_wavegraph_pack()` returns the address of its `WGPack` (`include/wavegraph/wavegraph_sdk.h`); the bridge hands every such pack to the runtime (`wg_host.list_packs`). `examples/sample_pack/` (Apache-2.0) is a complete pack in plain C without godot-cpp: one CMake-built library per platform that is both the GDExtension and the pack WaveGraph Studio and `wgtool` load through its `wavegraph_pack.json` manifest; `demo/tests/step55_sample_pack` checks it renders the same bits in Godot as in Studio.
 
 ### Typed JSON
 

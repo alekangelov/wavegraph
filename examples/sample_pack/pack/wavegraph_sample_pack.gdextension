@@ -1,0 +1,13 @@
+; WaveGraph SDK sample pack. The same library is the pack WaveGraph Studio and
+; wgtool load (wavegraph_pack.json) and this GDExtension (godot_entry.c).
+[configuration]
+
+entry_symbol = "wavegraph_sample_pack_init"
+compatibility_minimum = "4.7"
+reloadable = false
+
+[libraries]
+
+windows.x86_64 = "bin/wavegraph_sample_pack.windows.x86_64.dll"
+linux.x86_64 = "bin/libwavegraph_sample_pack.linux.x86_64.so"
+macos = "bin/libwavegraph_sample_pack.macos.universal.dylib"

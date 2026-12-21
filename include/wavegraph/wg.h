@@ -1291,6 +1291,15 @@ WG_API int32_t wg_voice_is_lite(const wg_voice *voice);
  * render with changes does), call this before the wg_voice_mix that ends
  * right where they apply: that call then ends its last segment exactly. */
 WG_API void wg_voice_cut(wg_voice *voice);
+/* The same for a frame further ahead, at any callback length: no segment
+ * (and so nothing carried) will run across the frame frames_ahead output
+ * frames after the last frame wg_voice_mix handed out. End a call exactly
+ * there, set the input or fire the trigger, and it lands on that frame.
+ * Call it before the segment holding that frame is rendered (any time up to
+ * the call before; at most 256 frames are ever carried). One pending cut;
+ * a new one replaces it. WG_OK, or WG_ERR_UNAVAILABLE when the frame was
+ * already rendered. */
+WG_API int32_t wg_voice_cut_at(wg_voice *voice, int64_t frames_ahead);
 /* Voices in the mixer on the lite path (main thread). */
 WG_API int32_t wg_voice_mixer_lite_count(const wg_voice_mixer *mixer);
 /* How much quieter a fully occluded emitter (wg_emitter.occlusion = 1)
@@ -1359,6 +1368,34 @@ WG_API void wg_alloc_set_budget(int32_t tag, int64_t bytes);
 /* Peaks back to the live bytes, over_budget counters to 0. */
 WG_API void wg_alloc_stats_reset_peaks(void);
 WG_API const char *wg_alloc_tag_name(int32_t tag); /* static text: "voices" */
+
+/* ------------------------------------------------------------------------ */
+/* Captures and replay (docs: capture.md). These functions are additions to
+ * API version 1.
+ *
+ * A capture is a recorded stretch of a game session as JSON: graph plays,
+ * input writes and fires, sounds posted on objects and the objects' and
+ * listener's movement, global state and parameter changes, and music
+ * commands, each on its output frame, plus the text of every graph and music
+ * involved and the global states in force when recording started. Live Link
+ * records them in debug games; any host can write one.
+ *
+ * wg_capture_render replays a capture offline, bit for bit the same wherever
+ * it runs (Studio, `wgtool replay`, this function): events land on their
+ * exact frame, voices get fixed seeds in start order and render in
+ * 512-frame callbacks split at event frames. options_json (may be NULL):
+ * {"tail": seconds after the last event (2), "rate": output rate (the
+ * capture's), "max_frames": n, "graphs": {res path: .wavegraph text} to
+ * render through edited graphs, "from_files": true to load every graph and
+ * music from the project instead of the capture, "only": [res paths]}. Writes up to
+ * max_frames interleaved stereo frames to out (NULL: render and report
+ * only) and returns the frames written (with out NULL: the render's
+ * length), or a negative WG_ERR_* code. r_info (may be NULL): {"frames",
+ * "rate", "voices", "musics", "events", "applied", "hash" (FNV-1a 64 of the
+ * float samples, 16 hex digits), "warnings", "summary", "error"}. Global
+ * states are set as the capture says while it renders and put back after.
+ * Main thread only. */
+WG_API int64_t wg_capture_render(wg_runtime *rt, const char *capture_json, const char *options_json, int64_t max_frames, float *out, wg_text *r_info);
 
 /* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
@@ -1529,6 +1566,7 @@ WG_API const char *wg_alloc_tag_name(int32_t tag); /* static text: "voices" */
 	X(int32_t, wg_graph_lite_info, (wg_graph *, wg_text *)) \
 	X(int32_t, wg_voice_is_lite, (const wg_voice *)) \
 	X(void, wg_voice_cut, (wg_voice *)) \
+	X(int32_t, wg_voice_cut_at, (wg_voice *, int64_t)) \
 	X(int32_t, wg_voice_mixer_lite_count, (const wg_voice_mixer *)) \
 	X(void, wg_voice_mixer_set_occlusion_db, (wg_voice_mixer *, float)) \
 	X(int32_t, wg_vca_set, (const char *, const char *)) \
@@ -1615,7 +1653,8 @@ WG_API const char *wg_alloc_tag_name(int32_t tag); /* static text: "voices" */
 	X(wg_clip *, wg_clip_load_file, (const char *, double, wg_text *, int32_t *)) \
 	X(int32_t, wg_runtime_threads, (void)) \
 	X(int32_t, wg_stream_pump, (void)) \
-	X(const char *, wg_platform_string, (void))
+	X(const char *, wg_platform_string, (void)) \
+	X(int64_t, wg_capture_render, (wg_runtime *, const char *, const char *, int64_t, float *, wg_text *))
 
 #ifdef __cplusplus
 }

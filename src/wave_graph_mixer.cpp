@@ -13,6 +13,7 @@
 #include <godot_cpp/classes/camera2d.hpp>
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
@@ -67,7 +68,45 @@ void WaveGraphMixSnapshot::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_effect_parameter", "bus", "effect", "parameter", "value"), &WaveGraphMixSnapshot::set_effect_parameter);
 	ClassDB::bind_method(D_METHOD("clear_bus", "bus"), &WaveGraphMixSnapshot::clear_bus);
 	ClassDB::bind_method(D_METHOD("get_bus_names"), &WaveGraphMixSnapshot::get_bus_names);
+	ClassDB::bind_method(D_METHOD("set_vcas", "vcas"), &WaveGraphMixSnapshot::set_vcas);
+	ClassDB::bind_method(D_METHOD("get_vcas"), &WaveGraphMixSnapshot::get_vcas);
+	ClassDB::bind_method(D_METHOD("set_vca_volume_db", "vca", "volume_db"), &WaveGraphMixSnapshot::set_vca_volume_db);
+	ClassDB::bind_method(D_METHOD("clear_vca", "vca"), &WaveGraphMixSnapshot::clear_vca);
+	ClassDB::bind_method(D_METHOD("get_vca_names"), &WaveGraphMixSnapshot::get_vca_names);
 	ADD_PROPERTY(PropertyInfo(Variant::DICTIONARY, "buses"), "set_buses", "get_buses");
+	ADD_PROPERTY(PropertyInfo(Variant::DICTIONARY, "vcas"), "set_vcas", "get_vcas");
+}
+
+void WaveGraphMixSnapshot::set_vcas(const Dictionary &p_vcas) {
+	vcas = p_vcas;
+	emit_changed();
+}
+
+Dictionary WaveGraphMixSnapshot::get_vcas() const {
+	return vcas;
+}
+
+void WaveGraphMixSnapshot::set_vca_volume_db(const String &p_vca, float p_db) {
+	if (!vcas.has(p_vca)) {
+		vcas[p_vca] = Dictionary();
+	}
+	Dictionary v = vcas[p_vca];
+	v["volume_db"] = p_db;
+	emit_changed();
+}
+
+void WaveGraphMixSnapshot::clear_vca(const String &p_vca) {
+	vcas.erase(p_vca);
+	emit_changed();
+}
+
+PackedStringArray WaveGraphMixSnapshot::get_vca_names() const {
+	PackedStringArray out;
+	const Array keys = vcas.keys();
+	for (int64_t i = 0; i < keys.size(); i++) {
+		out.push_back(String(keys[i]));
+	}
+	return out;
 }
 
 Dictionary WaveGraphMixSnapshot::_bus(const String &p_bus) {
@@ -208,6 +247,10 @@ void WaveGraphMixSettings::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::STRING, "loudness_platform"), "set_loudness_platform", "get_loudness_platform");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "loudness_target_lufs", PROPERTY_HINT_RANGE, "-40,0,0.1,suffix:LUFS"), "set_loudness_target_lufs", "get_loudness_target_lufs");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "loudness_tolerance_lu", PROPERTY_HINT_RANGE, "0,10,0.1,suffix:LU"), "set_loudness_tolerance_lu", "get_loudness_tolerance_lu");
+	ClassDB::bind_method(D_METHOD("set_vcas", "vcas"), &WaveGraphMixSettings::set_vcas);
+	ClassDB::bind_method(D_METHOD("get_vcas"), &WaveGraphMixSettings::get_vcas);
+	ADD_GROUP("", "");
+	ADD_PROPERTY(PropertyInfo(Variant::DICTIONARY, "vcas"), "set_vcas", "get_vcas");
 }
 
 // ---------------------------------------------------------------------------
@@ -252,6 +295,18 @@ void WaveGraphMixer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_duck_db", "rule"), &WaveGraphMixer::get_duck_db);
 	ClassDB::bind_method(D_METHOD("set_category", "category", "config"), &WaveGraphMixer::set_category);
 	ClassDB::bind_method(D_METHOD("get_category", "category"), &WaveGraphMixer::get_category);
+	ClassDB::bind_method(D_METHOD("set_vca", "name", "config"), &WaveGraphMixer::set_vca);
+	ClassDB::bind_method(D_METHOD("remove_vca", "name"), &WaveGraphMixer::remove_vca);
+	ClassDB::bind_method(D_METHOD("get_vca", "name"), &WaveGraphMixer::get_vca);
+	ClassDB::bind_method(D_METHOD("get_vca_names"), &WaveGraphMixer::get_vca_names);
+	ClassDB::bind_method(D_METHOD("set_vca_volume_db", "name", "volume_db", "fade_ms"), &WaveGraphMixer::set_vca_volume_db, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("get_vca_volume_db", "name"), &WaveGraphMixer::get_vca_volume_db);
+	ClassDB::bind_method(D_METHOD("set_vca_mute", "name", "mute"), &WaveGraphMixer::set_vca_mute);
+	ClassDB::bind_method(D_METHOD("set_lite_voices_enabled", "enabled"), &WaveGraphMixer::set_lite_voices_enabled);
+	ClassDB::bind_method(D_METHOD("get_lite_voices_enabled"), &WaveGraphMixer::get_lite_voices_enabled);
+	ClassDB::bind_method(D_METHOD("get_graph_lite_info", "graph"), &WaveGraphMixer::get_graph_lite_info);
+	ClassDB::bind_method(D_METHOD("get_allocation_stats"), &WaveGraphMixer::get_allocation_stats);
+	ClassDB::bind_method(D_METHOD("set_allocation_budget", "tag", "bytes"), &WaveGraphMixer::set_allocation_budget);
 	ClassDB::bind_method(D_METHOD("get_category_voice_count", "category"), &WaveGraphMixer::get_category_voice_count);
 	ClassDB::bind_method(D_METHOD("get_category_gain_db", "category"), &WaveGraphMixer::get_category_gain_db);
 	ClassDB::bind_method(D_METHOD("get_voice_count"), &WaveGraphMixer::get_voice_count);
@@ -657,6 +712,13 @@ void WaveGraphMixer::_apply_buses() {
 		}
 	}
 
+	// VCA buses come under control too (their level is the VCA's offset on top).
+	for (const auto &kv : vcas) {
+		for (const String &b : kv.second.buses) {
+			buses[b];
+		}
+	}
+
 	std::vector<String> vanished;
 	for (auto &kv : buses) {
 		const int32_t idx = as->get_bus_index(kv.first);
@@ -695,7 +757,10 @@ void WaveGraphMixer::_apply_buses() {
 		float volume = st.base_db;
 		int32_t blended_mute = st.base_mute ? 1 : 0;
 		wgapi.wg_mix_blend_bus_level(st.base_db, st.base_mute ? 1 : 0, layers.data(), int32_t(layers.size()), dit != duck_db.end() ? 1 : 0, dit != duck_db.end() ? dit->second : 0.0f, &volume, &blended_mute);
-		const bool out_mute = blended_mute != 0;
+		int32_t vca_mute = 0;
+		const float vca_db = vcas.empty() ? 0.0f : wgapi.wg_vca_bus_offset_db(kv.first.utf8().get_data(), &vca_mute);
+		volume += vca_db; // 0 when no VCA has the bus: the level is untouched
+		const bool out_mute = blended_mute != 0 || vca_mute != 0;
 		if (!st.has_written || volume != cur_db) {
 			as->set_bus_volume_db(idx, volume);
 		}
@@ -849,7 +914,197 @@ void WaveGraphMixer::reset() {
 	}
 	set_hdr_enabled(false);
 	settings_rules.clear();
+	vcas.clear();
+	if (wgb::runtime_loaded()) {
+		wgapi.wg_vca_clear();
+	}
 	wgb::runtime_call("mix_reset_categories");
+}
+
+// --- VCAs ----------------------------------------------------------------------
+
+void WaveGraphMixer::_push_vca(const String &p_name, const VcaState &p_state) {
+	Dictionary cfg;
+	Array b, c;
+	for (const String &s : p_state.buses) {
+		b.push_back(s);
+	}
+	for (const String &s : p_state.categories) {
+		c.push_back(s);
+	}
+	cfg["buses"] = b;
+	cfg["categories"] = c;
+	cfg["volume_db"] = p_state.applied_db < 1e8f ? p_state.applied_db : p_state.level_db;
+	cfg["mute"] = p_state.mute;
+	if (wgb::runtime_loaded()) {
+		wgapi.wg_vca_set(p_name.utf8().get_data(), JSON::stringify(cfg).utf8().get_data());
+	}
+}
+
+void WaveGraphMixer::set_vca(const String &p_name, const Dictionary &p_config) {
+	ERR_FAIL_COND_MSG(p_name.is_empty(), "A VCA needs a name.");
+	VcaState &st = vcas[p_name];
+	st.buses = PackedStringArray(p_config.get("buses", PackedStringArray()));
+	st.categories = PackedStringArray(p_config.get("categories", PackedStringArray()));
+	st.base_db = float(double(p_config.get("volume_db", 0.0)));
+	st.level_db = st.base_db;
+	st.fade_rate = 0.0f;
+	st.mute = bool(p_config.get("mute", false));
+	st.applied_db = 1e9f;
+	_push_vca(p_name, st);
+	_update_vcas(0.0f);
+	_ensure_hooked();
+}
+
+void WaveGraphMixer::remove_vca(const String &p_name) {
+	vcas.erase(p_name);
+	if (wgb::runtime_loaded()) {
+		wgapi.wg_vca_remove(p_name.utf8().get_data());
+	}
+}
+
+Dictionary WaveGraphMixer::get_vca(const String &p_name) const {
+	Dictionary d;
+	auto it = vcas.find(p_name);
+	if (it == vcas.end()) {
+		return d;
+	}
+	d["buses"] = it->second.buses;
+	d["categories"] = it->second.categories;
+	d["volume_db"] = it->second.base_db;
+	d["mute"] = it->second.mute;
+	return d;
+}
+
+PackedStringArray WaveGraphMixer::get_vca_names() const {
+	PackedStringArray out;
+	for (const auto &kv : vcas) {
+		out.push_back(kv.first);
+	}
+	return out;
+}
+
+void WaveGraphMixer::set_vca_volume_db(const String &p_name, float p_db, float p_fade_ms) {
+	auto it = vcas.find(p_name);
+	ERR_FAIL_COND_MSG(it == vcas.end(), String("No VCA named ") + p_name + ".");
+	VcaState &st = it->second;
+	st.base_db = p_db;
+	st.fade_rate = p_fade_ms > 0.0f ? std::fabs(p_db - st.level_db) * 1000.0f / p_fade_ms : 0.0f;
+	if (st.fade_rate <= 0.0f) {
+		st.level_db = p_db;
+	}
+	_update_vcas(0.0f);
+	_ensure_hooked();
+}
+
+float WaveGraphMixer::get_vca_volume_db(const String &p_name) const {
+	auto it = vcas.find(p_name);
+	if (it == vcas.end()) {
+		return 0.0f;
+	}
+	return wgb::runtime_loaded() ? wgapi.wg_vca_get_volume_db(p_name.utf8().get_data()) : it->second.level_db;
+}
+
+void WaveGraphMixer::set_vca_mute(const String &p_name, bool p_mute) {
+	auto it = vcas.find(p_name);
+	ERR_FAIL_COND_MSG(it == vcas.end(), String("No VCA named ") + p_name + ".");
+	it->second.mute = p_mute;
+	_update_vcas(0.0f);
+}
+
+void WaveGraphMixer::_update_vcas(float p_delta) {
+	if (!wgb::runtime_loaded()) {
+		return;
+	}
+	const std::vector<const SnapshotEntry *> order = _ordered();
+	for (auto &kv : vcas) {
+		VcaState &st = kv.second;
+		st.level_db = approach(st.level_db, st.base_db, st.fade_rate, p_delta);
+		// The base level, blended with the snapshots that name this VCA
+		// (the bus blend: same weights, same order).
+		std::vector<wg_snapshot_level> layers;
+		layers.reserve(order.size());
+		for (const SnapshotEntry *e : order) {
+			const Dictionary vd = e->snapshot->get_vcas().get(kv.first, Dictionary());
+			wg_snapshot_level l = {};
+			l.weight = e->weight();
+			l.has_volume = vd.has("volume_db") ? 1 : 0;
+			l.volume_db = l.has_volume ? float(double(vd["volume_db"])) : 0.0f;
+			layers.push_back(l);
+		}
+		float volume = st.level_db;
+		int32_t mute = 0;
+		wgapi.wg_mix_blend_bus_level(st.level_db, 0, layers.data(), int32_t(layers.size()), 0, 0.0f, &volume, &mute);
+		if (volume != st.applied_db || st.mute != st.applied_mute) {
+			if (st.applied_db > 1e8f) {
+				st.applied_db = volume;
+				_push_vca(kv.first, st);
+			}
+			wgapi.wg_vca_set_volume_db(kv.first.utf8().get_data(), volume);
+			wgapi.wg_vca_set_mute(kv.first.utf8().get_data(), st.mute ? 1 : 0);
+			st.applied_db = volume;
+			st.applied_mute = st.mute;
+		}
+	}
+}
+
+void WaveGraphMixer::set_lite_voices_enabled(bool p_enabled) {
+	if (wgb::runtime_loaded()) {
+		wgapi.wg_lite_voices_set_enabled(p_enabled ? 1 : 0);
+	}
+}
+
+Dictionary WaveGraphMixer::get_graph_lite_info(const Ref<WaveGraph> &p_graph) const {
+	Dictionary d;
+	d["lite"] = false;
+	d["reason"] = String("no graph");
+	if (p_graph.is_null() || !wgb::runtime_loaded() || !p_graph->get_handle()) {
+		return d;
+	}
+	wg_text *t = wgapi.wg_text_new();
+	d["lite"] = wgapi.wg_graph_lite_info(p_graph->get_handle(), t) != 0;
+	d["reason"] = String::utf8(wgapi.wg_text_data(t));
+	wgapi.wg_text_free(t);
+	return d;
+}
+
+bool WaveGraphMixer::get_lite_voices_enabled() const {
+	return wgb::runtime_loaded() && wgapi.wg_lite_voices_enabled() != 0;
+}
+
+Dictionary WaveGraphMixer::get_allocation_stats() const {
+	Dictionary d;
+	if (!wgb::runtime_loaded()) {
+		return d;
+	}
+	wg_alloc_stats s = {};
+	s.struct_size = sizeof(wg_alloc_stats);
+	wgapi.wg_alloc_stats_get(&s);
+	for (int32_t t = 0; t < WG_ALLOC_TAG_COUNT; t++) {
+		Dictionary e;
+		e["bytes"] = s.bytes[t];
+		e["peak"] = s.peak[t];
+		e["allocations"] = int64_t(s.allocations[t]);
+		e["budget"] = s.budget[t];
+		e["over_budget"] = int64_t(s.over_budget[t]);
+		d[String(wgapi.wg_alloc_tag_name(t))] = e;
+	}
+	d["hooked"] = s.hooked != 0;
+	d["failures"] = int64_t(s.failures);
+	return d;
+}
+
+void WaveGraphMixer::set_allocation_budget(const String &p_tag, int64_t p_bytes) {
+	if (!wgb::runtime_loaded()) {
+		return;
+	}
+	for (int32_t t = 0; t < WG_ALLOC_TAG_COUNT; t++) {
+		if (p_tag == String(wgapi.wg_alloc_tag_name(t))) {
+			wgapi.wg_alloc_set_budget(t, p_bytes);
+			return;
+		}
+	}
+	ERR_FAIL_MSG(String("Unknown allocation tag: ") + p_tag);
 }
 
 // --- Update ----------------------------------------------------------------------
@@ -863,6 +1118,7 @@ void WaveGraphMixer::update(float p_delta) {
 	_update_players();
 	_update_ducks(dt);
 	_update_hdr(dt);
+	_update_vcas(dt);
 	_apply_buses();
 	// Popped snapshots leave once faded out (after their last contribution).
 	snapshots.erase(std::remove_if(snapshots.begin(), snapshots.end(), [](const SnapshotEntry &e) {
@@ -892,6 +1148,16 @@ void WaveGraphMixer::apply_settings(const Ref<WaveGraphMixSettings> &p_settings)
 	// The same model Studio edits: categories and the virtual threshold go
 	// into the registry through mix_runtime.
 	wgb::runtime_call("mix_apply_settings", wgb::args(p_settings->get_categories(), p_settings->get_virtual_threshold_db()));
+
+	// VCAs: the file's set replaces the current one.
+	for (const String &n : get_vca_names()) {
+		remove_vca(n);
+	}
+	const Dictionary file_vcas = p_settings->get_vcas();
+	const Array vca_names = file_vcas.keys();
+	for (int64_t i = 0; i < vca_names.size(); i++) {
+		set_vca(String(vca_names[i]), file_vcas[vca_names[i]]);
+	}
 
 	hdr_window_db = p_settings->get_hdr_window_db();
 	hdr_ratio = p_settings->get_hdr_ratio();

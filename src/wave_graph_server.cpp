@@ -240,6 +240,7 @@ WaveGraphServer::BusOut *WaveGraphServer::_bus_out(const String &p_bus, int32_t 
 	}
 	wg_voice_mixer *m = wgapi.wg_voice_mixer_create(MIXER_CAPACITY, MIXER_MAX_FRAMES);
 	ERR_FAIL_NULL_V_MSG(m, nullptr, "WaveGraphServer: the runtime couldn't create a voice mixer.");
+	wgapi.wg_voice_mixer_set_occlusion_db(m, occlusion_db);
 	auto out = std::make_unique<BusOut>();
 	out->bus = p_bus;
 	out->mixer = m;
@@ -650,6 +651,26 @@ bool WaveGraphServer::is_playing(int64_t p_handle) const {
 	return it != emissions.end() && !it->second.stopping;
 }
 
+Array WaveGraphServer::get_nodes() const {
+	Array out;
+	for (const auto &it : objects) {
+		if (it.second.handles.empty()) {
+			continue;
+		}
+		if (Object *o = ObjectDB::get_instance(ObjectID(it.first))) {
+			out.push_back(o);
+		}
+	}
+	return out;
+}
+
+void WaveGraphServer::set_occlusion_db(float p_db) {
+	occlusion_db = p_db;
+	for (const std::unique_ptr<BusOut> &b : buses) {
+		wgapi.wg_voice_mixer_set_occlusion_db(b->mixer, occlusion_db);
+	}
+}
+
 PackedInt64Array WaveGraphServer::get_handles(Node *p_node) const {
 	PackedInt64Array out;
 	if (!p_node) {
@@ -896,6 +917,7 @@ Dictionary WaveGraphServer::get_stats() const {
 	d["updates"] = int64_t(updates);
 	uint64_t calls = 0, frames = 0, ns = 0, ns_max = 0, ns_update = 0;
 	int32_t mixed = 0;
+	int32_t lite = 0;
 	Dictionary per_bus;
 	for (const std::unique_ptr<BusOut> &b : buses) {
 		wg_voice_mixer_stats s = {};
@@ -907,6 +929,7 @@ Dictionary WaveGraphServer::get_stats() const {
 		ns_max = std::max(ns_max, s.ns_max);
 		ns_update += s.ns_update;
 		mixed += s.voices_mixed;
+		lite += wgapi.wg_voice_mixer_lite_count(b->mixer);
 		Dictionary bd;
 		bd["voices"] = s.voices;
 		bd["calls"] = int64_t(s.calls);
@@ -920,6 +943,7 @@ Dictionary WaveGraphServer::get_stats() const {
 	d["mix_usec_per_call"] = calls ? double(ns) / double(calls) / 1000.0 : 0.0;
 	d["mix_usec_max"] = double(ns_max) / 1000.0;
 	d["voices_mixed"] = mixed;
+	d["lite_voices"] = lite; // on the lite path (docs/performance.md "Many voices")
 	d["runtime_update_usec_total"] = double(ns_update) / 1000.0;
 	return d;
 }
@@ -1101,6 +1125,19 @@ Array s_get_emitters(int32_t p_max) {
 	WaveGraphServer *s = srv();
 	return s ? s->get_emitters(p_max) : Array();
 }
+Node *s_get_listener() {
+	WaveGraphServer *s = srv();
+	return s ? s->get_listener() : nullptr;
+}
+Array s_get_nodes() {
+	WaveGraphServer *s = srv();
+	return s ? s->get_nodes() : Array();
+}
+void s_set_occlusion_db(float p_db) {
+	if (WaveGraphServer *s = srv()) {
+		s->set_occlusion_db(p_db);
+	}
+}
 
 } // namespace
 
@@ -1132,5 +1169,8 @@ void WaveGraphServer::_bind_methods() {
 	ClassDB::bind_static_method(c, D_METHOD("get_stats"), &s_get_stats);
 	ClassDB::bind_static_method(c, D_METHOD("reset_stats"), &s_reset_stats);
 	ClassDB::bind_static_method(c, D_METHOD("get_emitters", "max"), &s_get_emitters, DEFVAL(-1));
+	ClassDB::bind_static_method(c, D_METHOD("get_nodes"), &s_get_nodes);
+	ClassDB::bind_static_method(c, D_METHOD("get_listener"), &s_get_listener);
+	ClassDB::bind_static_method(c, D_METHOD("set_occlusion_db", "db"), &s_set_occlusion_db);
 	ADD_SIGNAL(MethodInfo("finished", PropertyInfo(Variant::INT, "handle")));
 }

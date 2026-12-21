@@ -19,6 +19,17 @@ static var rays_per_frame := 64
 ## Portals a path may pass through (1-8).
 static var max_portals := 4
 
+## Sounds posted through WaveGraphServer on 3D nodes get occlusion from the
+## same budget, after the emitters: rays from the node (and around it) to the
+## listener on these physics layers, the fraction blocked smoothed into the
+## object's _wg_occlusion (the voice mixer's audibility counts it too).
+## Only while the scene has rooms or reverb zones. 0 turns it off.
+static var server_occlusion_mask := 1
+static var server_occlusion_rays := 3
+static var server_occlusion_spread := 0.4
+static var server_occlusion_rate_hz := 10.0
+static var server_occlusion_smoothing := 0.12
+
 static var _server: WaveGraphAcoustics
 
 ## The last frame's numbers: rays cast by scheduled checks, emitters that
@@ -33,6 +44,11 @@ var frames := 0
 var rays_total := 0
 var rays_max_frame := 0
 var rays_immediate := 0
+## WaveGraphServer objects: rays cast for them last frame, objects tracked.
+var server_rays_last_frame := 0
+var server_objects_last_frame := 0
+
+var _server_objects := {} # instance id -> {"timer", "occlusion", "target"}
 
 var _emitters: Array[Node] = []
 var _debt := 0
@@ -153,10 +169,113 @@ func step() -> void:
 			waited += 1
 			continue
 		used += e.acoustic_tick()
+	var server_used := _step_server(budget - used)
+	used += server_used
 	rays_last_frame = used
 	deferred_last_frame = waited
 	rays_total += used
 	rays_max_frame = maxi(rays_max_frame, used)
+
+
+## Occlusion for sounds posted on 3D nodes through WaveGraphServer. Returns
+## the rays it cast (at most p_budget).
+func _step_server(p_budget: int) -> int:
+	server_rays_last_frame = 0
+	server_objects_last_frame = 0
+	if server_occlusion_mask == 0 or server_occlusion_rays <= 0 or not ClassDB.class_exists(&"WaveGraphServer"):
+		return 0
+	if not is_inside_tree() or get_tree().get_nodes_in_group(&"wavegraph_reverb_zones").is_empty():
+		return 0
+	var nodes: Array = WaveGraphServer.get_nodes()
+	var listener := _server_listener()
+	if listener == null:
+		return 0
+	var lpos := listener.global_position
+	var delta := get_physics_process_delta_time()
+	var k := 1.0 - exp(-delta / maxf(server_occlusion_smoothing, 0.001))
+	var due: Array = []
+	var seen := {}
+	for n in nodes:
+		var n3 := n as Node3D
+		if n3 == null or not n3.is_inside_tree():
+			continue
+		var id := n3.get_instance_id()
+		seen[id] = true
+		var st: Dictionary = _server_objects.get(id, {"timer": 0.0, "occlusion": 0.0, "target": 0.0, "new": true})
+		st.timer = float(st.timer) - delta
+		if float(st.timer) <= 0.0:
+			# Louder (closer) objects first; longer overdue first among equals.
+			var d := n3.global_position.distance_to(lpos)
+			due.append([1.0 / maxf(d, 0.5) + maxf(-float(st.timer), 0.0), id, n3])
+		_server_objects[id] = st
+	for id in _server_objects.keys():
+		if not seen.has(id):
+			_server_objects.erase(id)
+	due.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var used := 0
+	for item in due:
+		if used + server_occlusion_rays > p_budget:
+			break
+		var n3: Node3D = item[2]
+		var st: Dictionary = _server_objects[item[1]]
+		st.target = _server_cast(n3, lpos)
+		st.timer = 1.0 / maxf(server_occlusion_rate_hz, 0.1)
+		if bool(st.get("new", false)):
+			st.occlusion = st.target # the first measurement lands at once
+			st.erase("new")
+		used += server_occlusion_rays
+	for id in _server_objects:
+		var st: Dictionary = _server_objects[id]
+		if st.has("new"):
+			continue
+		var before := float(st.occlusion)
+		st.occlusion = lerpf(before, float(st.target), k)
+		if absf(float(st.occlusion) - float(st.target)) < 0.001:
+			st.occlusion = st.target
+		var node := instance_from_id(id) as Node
+		if node:
+			WaveGraphServer.set_parameter(node, "_wg_occlusion", float(st.occlusion))
+	server_rays_last_frame = used
+	server_objects_last_frame = _server_objects.size()
+	return used
+
+
+## The occlusion WaveGraphServer is using for a node (0 when not tracked).
+func get_server_occlusion(node: Node) -> float:
+	var st: Dictionary = _server_objects.get(node.get_instance_id(), {})
+	return float(st.get("occlusion", 0.0))
+
+
+func _server_listener() -> Node3D:
+	var l := WaveGraphServer.get_listener() as Node3D
+	if l and l.is_inside_tree():
+		return l
+	var vp := get_viewport()
+	return vp.get_camera_3d() if vp else null
+
+
+func _server_cast(node: Node3D, listener: Vector3) -> float:
+	var space := node.get_world_3d().direct_space_state
+	var source := node.global_position
+	var dir := listener - source
+	if dir.length() < 1e-3:
+		return 0.0
+	var u := dir.cross(Vector3.UP)
+	if u.length() < 1e-4:
+		u = dir.cross(Vector3.RIGHT)
+	u = u.normalized() * server_occlusion_spread
+	var v := dir.cross(u).normalized() * server_occlusion_spread
+	var starts := [Vector3.ZERO, u, -u, v, -v]
+	var exclude: Array[RID] = []
+	if node is CollisionObject3D:
+		exclude.append((node as CollisionObject3D).get_rid())
+	var hits := 0
+	var count := mini(server_occlusion_rays, starts.size())
+	for i in count:
+		var q := PhysicsRayQueryParameters3D.create(source + starts[i], listener, server_occlusion_mask, exclude)
+		if not space.intersect_ray(q).is_empty():
+			hits += 1
+	return float(hits) / float(count)
 
 
 ## Rooms, portals, emitters and their paths, for Live Link (arrays, no

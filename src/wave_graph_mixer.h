@@ -32,6 +32,7 @@ class WaveGraphMixSnapshot : public Resource {
 	GDCLASS(WaveGraphMixSnapshot, Resource)
 
 	Dictionary buses;
+	Dictionary vcas; // VCA name -> { "volume_db": float } (docs/mixing.md "VCAs")
 
 	Dictionary _bus(const String &p_bus);
 
@@ -48,6 +49,12 @@ public:
 	void set_effect_parameter(const String &p_bus, int32_t p_effect, const String &p_parameter, float p_value);
 	void clear_bus(const String &p_bus);
 	PackedStringArray get_bus_names() const;
+
+	void set_vcas(const Dictionary &p_vcas);
+	Dictionary get_vcas() const;
+	void set_vca_volume_db(const String &p_vca, float p_db);
+	void clear_vca(const String &p_vca);
+	PackedStringArray get_vca_names() const;
 };
 
 // Ducking: while the trigger (a bus's peak level, or the loudest voice of a
@@ -105,11 +112,14 @@ class WaveGraphMixSettings : public Resource {
 	String loudness_platform;
 	float loudness_target_lufs = -23.0f;
 	float loudness_tolerance_lu = 1.0f;
+	Dictionary vcas; // name -> { buses, categories, volume_db, mute }
 
 protected:
 	static void _bind_methods();
 
 public:
+	void set_vcas(const Dictionary &p_vcas) { vcas = p_vcas; }
+	Dictionary get_vcas() const { return vcas; }
 	void set_categories(const Dictionary &p_categories) { categories = p_categories; }
 	Dictionary get_categories() const { return categories; }
 	void set_duck_rules(const PackedStringArray &p_paths) { duck_rules = p_paths; }
@@ -131,6 +141,8 @@ public:
 	void set_loudness_tolerance_lu(float p_lu) { loudness_tolerance_lu = p_lu; }
 	float get_loudness_tolerance_lu() const { return loudness_tolerance_lu; }
 };
+
+class WaveGraph;
 
 class WaveGraphMixer : public Object {
 	GDCLASS(WaveGraphMixer, Object)
@@ -174,6 +186,24 @@ class WaveGraphMixer : public Object {
 		std::map<std::pair<int32_t, String>, ParamState> params;
 	};
 	std::map<String, BusState> buses;
+
+	// VCAs (docs/mixing.md "VCAs"): the level set here (base), faded, then
+	// blended with the active snapshots' levels like a bus volume. The
+	// runtime applies it to the VCA's categories; _apply_buses adds it to
+	// the VCA's buses.
+	struct VcaState {
+		PackedStringArray buses;
+		PackedStringArray categories;
+		float base_db = 0.0f; // fade target
+		float level_db = 0.0f; // the base now (fading)
+		float fade_rate = 0.0f; // dB per second, 0 = instant
+		bool mute = false;
+		float applied_db = 1e9f; // what the runtime has
+		bool applied_mute = false;
+	};
+	std::map<String, VcaState> vcas;
+	void _push_vca(const String &p_name, const VcaState &p_state);
+	void _update_vcas(float p_delta);
 
 	struct PlayerRef {
 		uint64_t id = 0;
@@ -257,6 +287,26 @@ public:
 	// Applies the file named by wavegraph/mixing/settings, when it exists.
 	// Runs once at startup; returns true when a file was applied.
 	bool apply_project_settings();
+
+	// VCAs: config = { "buses": [...], "categories": [...], "volume_db": 0.0, "mute": false }
+	void set_vca(const String &p_name, const Dictionary &p_config);
+	void remove_vca(const String &p_name);
+	Dictionary get_vca(const String &p_name) const;
+	PackedStringArray get_vca_names() const;
+	void set_vca_volume_db(const String &p_name, float p_db, float p_fade_ms);
+	float get_vca_volume_db(const String &p_name) const; // with snapshots
+	void set_vca_mute(const String &p_name, bool p_mute);
+
+	// Lite voices (docs/performance.md "Many voices"): process-wide switch,
+	// for A/B tests; on by default.
+	void set_lite_voices_enabled(bool p_enabled);
+	bool get_lite_voices_enabled() const;
+	// { "lite": bool, "reason": String } for a graph's voices.
+	Dictionary get_graph_lite_info(const Ref<WaveGraph> &p_graph) const;
+	// Allocation stats per memory tag: { "voices": { bytes, peak, allocations,
+	// budget, over_budget }, ..., "hooked": bool }.
+	Dictionary get_allocation_stats() const;
+	void set_allocation_budget(const String &p_tag, int64_t p_bytes);
 
 	// Bus control
 	void release_bus(const String &p_bus); // restores the bus and stops controlling it

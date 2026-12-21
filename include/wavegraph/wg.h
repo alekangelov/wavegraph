@@ -139,6 +139,16 @@ typedef struct wg_host {
 	int32_t (*list_packs)(void *user, wg_pack_source *r_out, int32_t max);
 	/* The first voice of a graph with Caption nodes started: poll captions. */
 	void (*captions_needed)(void *user);
+	/* Allocator hooks (optional; see "Allocator hooks" below). When alloc
+	 * and free are both set, every allocation the runtime library makes goes
+	 * through them, tagged with a WG_ALLOC_* category. Called on the main
+	 * thread and the runtime's loading/streaming threads, never on the audio
+	 * thread, so they must be thread-safe. alignment is a power of two >= 16.
+	 * Both must stay callable while any runtime object lives (blocks are
+	 * freed through the hooks that made them). */
+	void *alloc_user;
+	void *(*alloc)(void *user, size_t size, size_t alignment, int32_t tag);
+	void (*free)(void *user, void *ptr, size_t size, int32_t tag);
 } wg_host;
 
 /* ------------------------------------------------------------------------ */
@@ -1254,6 +1264,103 @@ WG_API int32_t wg_object_output_probe(int32_t device, wg_text *r_json);
 WG_API int32_t wg_object_output_export_adm(const wg_object_output *output, const char *path, wg_text *r_result);
 
 /* ------------------------------------------------------------------------ */
+/* Lite voices, VCAs and allocator hooks (docs: performance.md "Many voices
+ * (lite voices)", mixing.md "VCAs", runtime.md "Allocator hooks"). These
+ * functions are additions to API version 1.
+ *
+ * Lite voices: a graph that is a simple clip player (On Play, Random Clip,
+ * Random, Play Clip in once mode with clips in memory, a straight chain of
+ * Gain, Pan and Filter into the Output) plays through a compact path: about
+ * 5 KB per voice instead of 10-12, no per-node calls, and a virtual voice
+ * only keeps time. Its output is bit-identical to the full path. It is automatic
+ * (every wg_voice of such a graph, players and voice mixers alike); editor
+ * inspection (wg_graph_set_inspect) keeps the full path. */
+
+/* Process-wide (tests, A/B): 0 makes new voices take the full path. */
+WG_API void wg_lite_voices_set_enabled(int32_t enabled);
+WG_API int32_t wg_lite_voices_enabled(void);
+/* 1 when the graph's voices are lite (compiles if needed); otherwise 0 with
+ * the reason in r_reason (may be NULL), e.g. "node Delay". */
+WG_API int32_t wg_graph_lite_info(wg_graph *graph, wg_text *r_reason);
+WG_API int32_t wg_voice_is_lite(const wg_voice *voice);
+/* Callback lengths: a voice renders the same bits for any callback length,
+ * because it never ends a segment at the end of a call (a segment running
+ * past it is finished and handed out first by the next call). Inputs and
+ * triggers set between calls are picked up at the next segment start. To
+ * make them land exactly on the next call's first frame (as an offline
+ * render with changes does), call this before the wg_voice_mix that ends
+ * right where they apply: that call then ends its last segment exactly. */
+WG_API void wg_voice_cut(wg_voice *voice);
+/* Voices in the mixer on the lite path (main thread). */
+WG_API int32_t wg_voice_mixer_lite_count(const wg_voice_mixer *mixer);
+/* How much quieter a fully occluded emitter (wg_emitter.occlusion = 1)
+ * counts for virtual voices and stealing; scaled by occlusion. Default 18
+ * dB (the Propagation node's default loss). The sound itself is the
+ * graph's business; this only feeds audibility. Main thread. */
+WG_API void wg_voice_mixer_set_occlusion_db(wg_voice_mixer *mixer, float db);
+
+/* VCAs: named level controls over voice categories and host buses. A
+ * category's voices get the VCA gain (ramped, with the HDR gain); a bus gets
+ * wg_vca_bus_offset_db added by the host. A category or bus in several VCAs
+ * gets the sum. Snapshots blend VCA levels like bus volumes (the host blends,
+ * then calls wg_vca_set_volume_db). Main thread. */
+/* Creates or replaces a VCA. config_json: {"buses": [names], "categories":
+ * [names], "volume_db": 0.0, "mute": false} (missing keys: empty / 0 / false).
+ * WG_OK, WG_ERR_PARSE, or WG_ERR_FAILED (64 VCAs at most). */
+WG_API int32_t wg_vca_set(const char *name, const char *config_json);
+WG_API void wg_vca_remove(const char *name);
+WG_API void wg_vca_clear(void);
+/* Level and mute; WG_OK or WG_ERR_INVALID (no such VCA). */
+WG_API int32_t wg_vca_set_volume_db(const char *name, float db);
+WG_API float wg_vca_get_volume_db(const char *name);
+WG_API int32_t wg_vca_set_mute(const char *name, int32_t mute);
+/* What the VCAs add to a bus (dB, 0 when it's in none); r_mute may be NULL. */
+WG_API float wg_vca_bus_offset_db(const char *bus, int32_t *r_mute);
+/* A category's VCA gain (linear, 1 when it's in none). */
+WG_API float wg_vca_category_gain(const char *category);
+/* [{"name", "buses", "categories", "volume_db", "mute"}, ...] */
+WG_API void wg_vca_list(wg_text *r_json);
+
+/* Allocator hooks (wg_host.alloc / free): every allocation the runtime
+ * library makes is tagged with one of these, counted per tag (bytes now,
+ * peak, budget) and, with hooks, made by the host. The runtime never
+ * allocates on the audio thread and never reallocates in place, so there is
+ * no realloc hook. A budget is a report, not a limit: going over counts in
+ * over_budget (the allocation still happens; clip and bank loads have their
+ * own refusing budgets, wg_memory_set_budget). */
+enum {
+	WG_ALLOC_GENERAL = 0, /* anything else: runtime tables, registries */
+	WG_ALLOC_GRAPHS = 1, /* documents, compiled programs */
+	WG_ALLOC_VOICES = 2, /* voices: kernels, buffers, per-voice decoders */
+	WG_ALLOC_CLIPS = 3, /* decoded and compressed clips */
+	WG_ALLOC_BANKS = 4, /* banks and their tables */
+	WG_ALLOC_STREAMING = 5, /* stream buffers and the I/O thread */
+	WG_ALLOC_MIXING = 6, /* voice mixers, VCAs, mix helpers */
+	WG_ALLOC_MUSIC = 7, /* music documents and voices */
+	WG_ALLOC_DIALOGUE = 8, /* dialogue tables and lines */
+	WG_ALLOC_TAG_COUNT = 9,
+};
+
+typedef struct wg_alloc_stats {
+	uint32_t struct_size; /* sizeof(wg_alloc_stats), set by the caller */
+	int64_t bytes[WG_ALLOC_TAG_COUNT]; /* live, as asked (headers excluded) */
+	int64_t peak[WG_ALLOC_TAG_COUNT];
+	uint64_t allocations[WG_ALLOC_TAG_COUNT]; /* made so far */
+	int64_t budget[WG_ALLOC_TAG_COUNT]; /* 0: none */
+	uint64_t over_budget[WG_ALLOC_TAG_COUNT]; /* allocations that left the tag over its budget */
+	int32_t hooked; /* 1: new allocations go through the host's hooks */
+	uint64_t hook_allocations;
+	uint64_t failures; /* allocations that returned NULL */
+} wg_alloc_stats;
+
+/* Any thread. */
+WG_API void wg_alloc_stats_get(wg_alloc_stats *r_stats);
+WG_API void wg_alloc_set_budget(int32_t tag, int64_t bytes);
+/* Peaks back to the live bytes, over_budget counters to 0. */
+WG_API void wg_alloc_stats_reset_peaks(void);
+WG_API const char *wg_alloc_tag_name(int32_t tag); /* static text: "voices" */
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -1417,6 +1524,26 @@ WG_API int32_t wg_object_output_export_adm(const wg_object_output *output, const
 	X(void, wg_memory_stats_get, (wg_memory_stats *)) \
 	X(void, wg_memory_stats_reset, (void)) \
 	X(void, wg_memory_set_budget, (int32_t, int64_t)) \
+	X(void, wg_lite_voices_set_enabled, (int32_t)) \
+	X(int32_t, wg_lite_voices_enabled, (void)) \
+	X(int32_t, wg_graph_lite_info, (wg_graph *, wg_text *)) \
+	X(int32_t, wg_voice_is_lite, (const wg_voice *)) \
+	X(void, wg_voice_cut, (wg_voice *)) \
+	X(int32_t, wg_voice_mixer_lite_count, (const wg_voice_mixer *)) \
+	X(void, wg_voice_mixer_set_occlusion_db, (wg_voice_mixer *, float)) \
+	X(int32_t, wg_vca_set, (const char *, const char *)) \
+	X(void, wg_vca_remove, (const char *)) \
+	X(void, wg_vca_clear, (void)) \
+	X(int32_t, wg_vca_set_volume_db, (const char *, float)) \
+	X(float, wg_vca_get_volume_db, (const char *)) \
+	X(int32_t, wg_vca_set_mute, (const char *, int32_t)) \
+	X(float, wg_vca_bus_offset_db, (const char *, int32_t *)) \
+	X(float, wg_vca_category_gain, (const char *)) \
+	X(void, wg_vca_list, (wg_text *)) \
+	X(void, wg_alloc_stats_get, (wg_alloc_stats *)) \
+	X(void, wg_alloc_set_budget, (int32_t, int64_t)) \
+	X(void, wg_alloc_stats_reset_peaks, (void)) \
+	X(const char *, wg_alloc_tag_name, (int32_t)) \
 	X(int32_t, wg_stream_configure, (int32_t, int32_t)) \
 	X(void, wg_stream_shutdown, (void)) \
 	X(int32_t, wg_clip_attach_visemes, (wg_clip *, const char *, const void *, size_t, wg_text *)) \

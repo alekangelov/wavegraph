@@ -48,6 +48,13 @@ func _init() -> void:
 	add_to_group(&"wavegraph_rooms")
 
 
+func _ready() -> void:
+	# A room scene always has the acoustics scheduler: sounds posted through
+	# WaveGraphServer get their occlusion from it even without emitters.
+	if not Engine.is_editor_hint():
+		WaveGraphAcoustics.get_server(self)
+
+
 func material_absorption(m: Surface) -> Array:
 	if m == Surface.CUSTOM:
 		return [custom_absorption.x, custom_absorption.y, custom_absorption.z]

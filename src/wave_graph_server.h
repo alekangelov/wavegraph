@@ -111,6 +111,8 @@ class WaveGraphServer : public Object {
 		int32_t room = 0;
 	};
 
+	float occlusion_db = 18.0f; // wg_voice_mixer_set_occlusion_db for every bus mixer
+
 	struct ObjectRec {
 		uint64_t id = 0;
 		Kind kind = KIND_NONE;
@@ -235,6 +237,11 @@ public:
 	PackedVector2Array mix(int32_t p_frames, const String &p_bus);
 	Vector2 get_gains(int64_t p_handle) const;
 	int32_t get_voice_count() const { return int32_t(emissions.size()); }
+	// Nodes with sounds playing (WaveGraphAcoustics casts their occlusion rays).
+	Array get_nodes() const;
+	// How much quieter full occlusion counts for virtual voices and stealing.
+	void set_occlusion_db(float p_db);
+	float get_occlusion_db() const { return occlusion_db; }
 	int32_t get_object_count() const;
 	Dictionary get_stats() const;
 	void reset_stats();

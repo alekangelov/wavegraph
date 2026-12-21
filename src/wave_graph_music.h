@@ -151,6 +151,13 @@ public:
 	double get_parameter(const String &p_name) const;
 	Dictionary get_position() const;
 	Array poll();
+	// Global states (WaveGraphStates): the state group this music follows (its
+	// states play the music states of the same name) and whether its layer
+	// parameters follow the global parameters of the same name.
+	void set_follow_group(const String &p_group);
+	String get_follow_group() const;
+	void set_follow_parameters(bool p_follow);
+	bool get_follow_parameters() const;
 	PackedVector2Array render_music(int64_t p_frames, const Array &p_actions);
 	static Dictionary get_active_clock();
 

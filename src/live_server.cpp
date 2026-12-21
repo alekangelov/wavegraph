@@ -6,6 +6,7 @@
 #include "live_link.h"
 #include "runtime_api.h"
 #include "wave_graph.h"
+#include "wave_graph_states.h"
 
 #include <godot_cpp/classes/audio_server.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -174,7 +175,7 @@ Dictionary stats(Client *p_client, const Dictionary &p_request) {
 				const Dictionary r = trace[k];
 				const int64_t id = r.get("id", -1);
 				const String state = r.get("state", "");
-				const bool is_playing = state == String("playing");
+				const bool is_playing = state == String("playing") || state == String("virtual");
 				if (is_playing) {
 					playing++;
 				} else if (id <= sent) {
@@ -188,6 +189,14 @@ Dictionary stats(Client *p_client, const Dictionary &p_request) {
 				v["seconds"] = r.get("seconds", 0.0);
 				v["peak_db"] = db(float(double(r.get("peak", 0.0))));
 				v["clip"] = r.get("clip", "");
+				// Voice management: why it was stolen, refused or went virtual.
+				v["reason"] = r.get("reason", "");
+				v["category"] = r.get("category", "");
+				v["priority"] = r.get("priority", 0);
+				v["virtual_seconds"] = r.get("virtual_seconds", 0.0);
+				v["virtual_entries"] = r.get("virtual_entries", 0);
+				v["audibility_db"] = r.get("audibility_db", -200.0);
+				v["threshold_db"] = r.get("threshold_db", -200.0);
 				voices.push_back(v);
 			}
 			sent = newest_ended;
@@ -197,6 +206,10 @@ Dictionary stats(Client *p_client, const Dictionary &p_request) {
 		graphs[path] = gd;
 	}
 	d["graphs"] = graphs;
+	// Global states and parameters (Studio's States view follows them).
+	if (WaveGraphStates *states = WaveGraphStates::get_singleton()) {
+		d["states"] = states->get_snapshot();
+	}
 	return d;
 }
 
@@ -235,6 +248,38 @@ Dictionary dispatch(Client *p_client, const Dictionary &p_request) {
 		} else {
 			g->set_inspect(bool(p_request.get("enabled", true)));
 			r["inspect"] = g->get_inspect();
+		}
+	} else if (op == String("set_state")) {
+		// Global states from Studio: the game hears them like WaveGraph.set_state().
+		WaveGraphStates *states = WaveGraphStates::get_singleton();
+		const String group = p_request.get("group", "");
+		const String state = p_request.get("state", "");
+		r["ok"] = states != nullptr && !group.is_empty() && !state.is_empty();
+		if (bool(r["ok"])) {
+			r["changed"] = states->set_state(group, state);
+			r["state"] = states->get_state(group);
+			r["ok"] = r["state"] == Variant(state);
+		}
+		if (!bool(r["ok"])) {
+			r["error"] = String("can't set state ") + group + String(" = ") + state;
+		}
+	} else if (op == String("set_global_parameter")) {
+		WaveGraphStates *states = WaveGraphStates::get_singleton();
+		const String name = p_request.get("name", "");
+		r["ok"] = states != nullptr && !name.is_empty();
+		if (bool(r["ok"])) {
+			states->set_global_parameter(name, double(p_request.get("value", 0.0)));
+			r["value"] = states->get_global_parameter(name);
+		} else {
+			r["error"] = String("can't set global parameter ") + name;
+		}
+	} else if (op == String("states")) {
+		WaveGraphStates *states = WaveGraphStates::get_singleton();
+		r["ok"] = states != nullptr;
+		if (states) {
+			r["states"] = states->get_snapshot();
+			r["definitions"] = states->get_definitions_text();
+			r["path"] = states->get_loaded_path();
 		}
 	} else if (op == String("record_start")) {
 		const int32_t max_events = p_request.get("max_events", 8192);

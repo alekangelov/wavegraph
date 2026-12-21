@@ -158,6 +158,11 @@ public:
 	static Dictionary live_record_stop();
 	static bool live_is_recording();
 	static int32_t get_live_link_port();
+	// Global states and parameters (WaveGraphStates; wave_graph_states.cpp).
+	static bool set_state(const String &p_group, const String &p_state);
+	static String get_state(const String &p_group);
+	static void set_global_parameter(const String &p_name, double p_value);
+	static double get_global_parameter(const String &p_name);
 	static Error live_link_listen(int32_t p_port, bool p_lan = false);
 	static Dictionary live_request(const Dictionary &p_request);
 	static double get_clip_length(const String &p_path);

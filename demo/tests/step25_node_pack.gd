@@ -6,7 +6,7 @@ extends WGTest
 ## it. Checks the WaveGraph Pro pack when it's installed in this project
 ## (addons/wavegraph_pro).
 
-const CORE_NODES := 56
+const CORE_NODES := 58 # + Global State, Global Parameter
 const IR := "res://tests/fixtures/ir_two_taps.wav"
 const CLICK := "res://tests/fixtures/click_2ms.wav"
 const LOOP := "res://tests/fixtures/tone_loop_317hz.wav"

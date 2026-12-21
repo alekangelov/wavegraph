@@ -437,6 +437,223 @@ WG_API int32_t wg_stream_configure(int32_t max_streams, int32_t ring_blocks);
 WG_API void wg_stream_shutdown(void);
 
 /* ------------------------------------------------------------------------ */
+/* Lip sync (docs: lipsync.md). These functions are additions to API version 1.
+ *
+ * A clip's lip sync lives in a .wgvisemes sidecar next to it (<clip file
+ * name>.wgvisemes, text), made by `wgtool lipsync` or WaveGraph Studio. The
+ * host attaches it when it loads the clip (wg_clip_attach_visemes). While a
+ * voice's Play Clip node plays that clip, the audio thread publishes the
+ * clip's playhead at the end of every mix; the game thread reads the mouth
+ * shape there with wg_voice_get_visemes. The audio thread never allocates,
+ * locks or waits for this, and the reads never block it. */
+
+#define WG_VISEME_COUNT 15
+/* The standard visemes, in wg_visemes.weights order. */
+enum {
+	WG_VISEME_SIL = 0,
+	WG_VISEME_PP = 1, /* p b m */
+	WG_VISEME_FF = 2, /* f v */
+	WG_VISEME_TH = 3, /* th dh */
+	WG_VISEME_DD = 4, /* t d */
+	WG_VISEME_KK = 5, /* k g ng */
+	WG_VISEME_CH = 6, /* ch j sh zh */
+	WG_VISEME_SS = 7, /* s z */
+	WG_VISEME_NN = 8, /* n l */
+	WG_VISEME_RR = 9, /* r er */
+	WG_VISEME_AA = 10, /* aa ae ah */
+	WG_VISEME_E = 11, /* eh ey */
+	WG_VISEME_IH = 12, /* ih iy y */
+	WG_VISEME_OH = 13, /* ao ow */
+	WG_VISEME_OU = 14, /* uw uh w */
+};
+/* Viseme sets for wg_visemes_map / wg_viseme_name. */
+enum {
+	WG_VISEME_SET_STANDARD = 0, /* the 15 visemes above */
+	WG_VISEME_SET_ARKIT = 1, /* ARKit mouth blendshapes (jawOpen, mouthClose, mouthFunnel, ...) */
+	WG_VISEME_SET_SIMPLE5 = 2, /* rest, A, E, O, M: 2D and stylized mouths */
+};
+
+typedef struct wg_visemes {
+	uint32_t struct_size; /* sizeof(wg_visemes), set by the caller */
+	int32_t active; /* 1 while the voice plays a clip that has lip sync */
+	int32_t viseme; /* the strongest standard viseme (WG_VISEME_*) */
+	int32_t key; /* index of the sidecar key in effect (-1: none) */
+	float jaw_open; /* 0..1 */
+	float weights[WG_VISEME_COUNT]; /* 0..1 each, summing to 1 (silence included) */
+	double clip_time; /* seconds into the clip's audio */
+} wg_visemes;
+
+/* Main thread, right after wg_clip_create (before the clip is used): attaches
+ * a sidecar's text to the clip. source / source_size: the clip file's bytes,
+ * when the host has them (the editor), checked against the sidecar's hash;
+ * NULL skips that check (an exported game only has the imported audio). The
+ * clip's length is always checked. WG_OK; WG_ERR_PARSE for a malformed
+ * sidecar, WG_ERR_FAILED for a stale one (the clip changed since the sidecar
+ * was made), with the reason in r_error. Neither is attached. */
+WG_API int32_t wg_clip_attach_visemes(wg_clip *clip, const char *text, const void *source, size_t source_size, wg_text *r_error);
+WG_API int32_t wg_clip_has_visemes(const wg_clip *clip);
+/* Game thread: the voice's mouth at its playhead (where the audio thread's
+ * last mix left the clip), moved by ahead_seconds of output time, -1..1 (for
+ * what the listener hears now: the time since that mix minus the output
+ * latency, which is usually negative). Returns
+ * 1 and fills r_out while the voice plays a clip with lip sync; otherwise 0,
+ * with r_out at rest (silence). No allocation, no lock. */
+WG_API int32_t wg_voice_get_visemes(const wg_voice *voice, double ahead_seconds, wg_visemes *r_out);
+/* Any thread: the weights of another viseme set. Writes up to max values and
+ * returns the set's size (0 for an unknown set). */
+WG_API int32_t wg_visemes_map(const wg_visemes *visemes, int32_t set, float *r_weights, int32_t max);
+WG_API int32_t wg_viseme_set_size(int32_t set);
+WG_API const char *wg_viseme_name(int32_t set, int32_t index); /* static text; "" out of range */
+/* Main thread: analyses audio (any rate, channels interleaved) and writes
+ * the sidecar text into r_sidecar. name: the clip's file name; source: the
+ * clip file's bytes for the sidecar's hash. */
+WG_API int32_t wg_lipsync_analyze(const float *samples, int64_t frames, int32_t channels, double rate, const char *name, const void *source, size_t source_size, wg_text *r_sidecar);
+
+/* ------------------------------------------------------------------------ */
+/* DLC banks and packaging (docs: streaming.md "DLC and patch banks", "Godot
+ * export"). These functions are additions to API version 1.
+ *
+ * A bank has a name and a version (wgtool bank build --name --version). A
+ * patch bank (--requires NAME[:MIN[:MAX]]) needs the banks it names loaded
+ * first: wg_bank_load refuses it otherwise. Loaded, a patch adds its graphs,
+ * overrides its bases' graphs of the same name, and overrides their clips by
+ * name (base graphs that play a clip the patch has play the patch's clip).
+ * wg_bank_find_graph looks a graph up across every loaded bank, newest first.
+ * A bank counts as loaded while its handle or any graph made from it lives;
+ * a patch keeps its bases loaded. Two versions of one bank name can't be
+ * loaded at once. Clips may be Vorbis or Opus (decoded per voice). */
+
+/* Host file access, for banks inside an archive (a Godot .pck): the runtime
+ * reads through read() instead of opening a file. read is called on the
+ * loading thread and, for streamed clips, on the runtime's I/O thread (one
+ * call at a time, never on the audio thread). close is called once, when the
+ * bank and every clip streaming from it are gone (it may be NULL). */
+typedef struct wg_bank_io {
+	uint32_t struct_size; /* sizeof(wg_bank_io) */
+	void *user;
+	uint64_t size; /* the file's size in bytes */
+	/* Reads bytes at offset into dst. Returns 1 when every byte was read. */
+	int32_t (*read)(void *user, uint64_t offset, void *dst, uint64_t bytes);
+	void (*close)(void *user);
+} wg_bank_io;
+
+/* Loads a bank through io; name is for messages (the bank's own name is in
+ * the file). On failure close is called before returning NULL. */
+WG_API wg_bank *wg_bank_load_io(wg_runtime *rt, const wg_bank_io *io, const char *name, wg_text *r_error);
+/* The bank's identity, format, hashes, graphs and media as JSON:
+ * {"name", "version", "kind": "base"|"patch", "requires": [{"name",
+ * "min_version", "max_version"}], "format_version", "platform", "mix_rate",
+ * "file_size", "resident_hash", "decoded_hash", "stream_hash" (hex),
+ * "graphs": [...], "media": [{"name", "kind", "codec", ...}]}. */
+WG_API void wg_bank_describe(const wg_bank *bank, wg_text *r_json);
+/* The same for a bank file, without loading it. WG_OK, or an error code with
+ * the reason in r_json. */
+WG_API int32_t wg_bank_describe_file(const char *path, wg_text *r_json);
+/* The same through host file callbacks (closes io before returning). */
+WG_API int32_t wg_bank_describe_io(const wg_bank_io *io, wg_text *r_json);
+/* Releases the handle unless a loaded patch still requires this bank: then
+ * WG_ERR_UNAVAILABLE with the reason, and the handle stays valid. */
+WG_API int32_t wg_bank_unload(wg_bank *bank, wg_text *r_error);
+/* The loaded banks in load order: [{"name", "version", "kind", "source",
+ * "graphs", "rebound"}] (rebound: base graphs this patch replays with its clips). */
+WG_API void wg_bank_list(wg_runtime *rt, wg_text *r_json);
+/* A new graph handle for the graph named name (res:// path) from the newest
+ * loaded bank that has it (a patch before its base), or NULL. */
+WG_API wg_graph *wg_bank_find_graph(wg_runtime *rt, const char *name, void *object_user);
+
+/* ------------------------------------------------------------------------ */
+/* Voice states and reasons (docs: mixing.md, "Voice states"). These
+ * functions are additions to API version 1. A voice that ends early says
+ * why: stolen by its category's limit (the steal policy that chose it),
+ * refused at start (the category was full and kept its voices, or every
+ * playing voice outranked it), or cut by the host (stopped or freed while
+ * playing). A playing voice that renders virtually reads as WG_VOICE_VIRTUAL
+ * with the time it spent virtual. */
+
+enum {
+	WG_VOICE_FREE = 0, /* never started */
+	WG_VOICE_PLAYING = 1,
+	WG_VOICE_ENDED = 2, /* finished on its own */
+	WG_VOICE_STOPPED = 3, /* wg_voice_stop() */
+	WG_VOICE_CUT = 4, /* the host released it while it played (a player stopped or freed) */
+	WG_VOICE_STOLEN = 5, /* its category's voice limit took it for a newer voice */
+	WG_VOICE_REFUSED = 6, /* never played: its category refused it */
+	WG_VOICE_VIRTUAL = 7, /* playing, rendering virtually (inaudible) */
+};
+
+enum {
+	WG_REASON_NONE = 0,
+	WG_REASON_STEAL_OLDEST = 1, /* stolen: policy oldest */
+	WG_REASON_STEAL_QUIETEST = 2,
+	WG_REASON_STEAL_FARTHEST = 3,
+	WG_REASON_STEAL_LOWEST_PRIORITY = 4,
+	WG_REASON_CATEGORY_FULL = 5, /* refused: policy refuse_new */
+	WG_REASON_OUTRANKED = 6, /* refused: lowest_priority, every playing voice ranks higher */
+	WG_REASON_INAUDIBLE = 7, /* virtual: audibility x category gain under the virtual threshold */
+};
+
+typedef struct wg_voice_status {
+	uint32_t struct_size; /* sizeof(wg_voice_status), set by the caller */
+	int32_t state; /* WG_VOICE_* */
+	int32_t reason; /* WG_REASON_* (the latest: a voice that was virtual and then stolen says stolen) */
+	int32_t priority;
+	int32_t virtual_entries; /* times it went virtual */
+	double virtual_seconds; /* time rendered virtually */
+	float audibility_db; /* audibility x category gain at its last mix */
+	float threshold_db; /* the virtual threshold then */
+} wg_voice_status;
+
+/* Any thread. WG_OK, or WG_ERR_INVALID for a null voice. */
+WG_API int32_t wg_voice_get_status(const wg_voice *voice, wg_voice_status *r_status);
+/* Static names: "playing", "stolen", ... and "limit_oldest", "category_full", ... ("" for none). */
+WG_API const char *wg_voice_state_name(int32_t state);
+WG_API const char *wg_voice_reason_name(int32_t reason);
+
+/* ------------------------------------------------------------------------ */
+/* Global states and parameters (docs: states.md). These functions are
+ * additions to API version 1.
+ *
+ * One project-wide store: state groups (each in one of its states: "combat"
+ * off / on, a footstep "surface") and global game parameters (one float
+ * each). Every graph reads them through Global State / Global Parameter
+ * nodes and a music follows a group (its follow_group) and global parameters
+ * (follow_parameters). Each voice picks a change up at the start of its next
+ * mix call and applies it on that call's first sample, or on the exact
+ * sample of the next beat or bar of the playing music when the group's
+ * transition syncs to it. Definitions (states, defaults, per-group
+ * transitions: fade and sync, parameter ranges and smoothing) come from the
+ * project's states file (deterministic JSON). Setting a group, state or
+ * parameter that isn't defined creates it (main thread). Main thread unless
+ * marked; reads never block the audio thread. */
+
+/* Loads the project's definitions (states file text). reset: every group and
+ * parameter back to its default; otherwise current values are kept where
+ * they are still valid. WG_OK; WG_ERR_PARSE with the reason in r_error. */
+WG_API int32_t wg_states_load(wg_runtime *rt, const char *json, int32_t reset, wg_text *r_error);
+/* The definitions in force (the loaded file plus groups, states and
+ * parameters created on the fly), as states file text. */
+WG_API void wg_states_save(wg_runtime *rt, wg_text *r_json);
+/* Every group and parameter back to its default. */
+WG_API void wg_states_reset(wg_runtime *rt);
+/* Typed JSON: {"groups": {name: {state, previous, states, defined,
+ * generation}}, "parameters": {name: {value, min, max, default, defined}}}. */
+WG_API void wg_states_snapshot(wg_runtime *rt, wg_text *r_json);
+/* Any thread: bumped by every change (poll it to notice changes). */
+WG_API uint64_t wg_states_changes(wg_runtime *rt);
+/* Puts a group in a state. WG_OK (also when it already was in it);
+ * WG_ERR_INVALID for a name that isn't an identifier or a full table.
+ * r_changed (may be NULL): 1 when the state changed. */
+WG_API int32_t wg_state_set(wg_runtime *rt, const char *group, const char *state, int32_t *r_changed);
+/* The group's current state into r_state; WG_ERR_NOT_FOUND when the group
+ * doesn't exist ("" while it has no state). */
+WG_API int32_t wg_state_get(wg_runtime *rt, const char *group, wg_text *r_state);
+/* Sets a global parameter (clamped to its defined range). WG_OK or
+ * WG_ERR_INVALID. */
+WG_API int32_t wg_global_param_set(wg_runtime *rt, const char *name, double value);
+/* Its value; 0 (WG_ERR_NOT_FOUND in r_result, may be NULL) when missing. */
+WG_API double wg_global_param_get(wg_runtime *rt, const char *name, int32_t *r_result);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -553,7 +770,33 @@ WG_API void wg_stream_shutdown(void);
 	X(void, wg_memory_stats_reset, (void)) \
 	X(void, wg_memory_set_budget, (int32_t, int64_t)) \
 	X(int32_t, wg_stream_configure, (int32_t, int32_t)) \
-	X(void, wg_stream_shutdown, (void))
+	X(void, wg_stream_shutdown, (void)) \
+	X(int32_t, wg_clip_attach_visemes, (wg_clip *, const char *, const void *, size_t, wg_text *)) \
+	X(int32_t, wg_clip_has_visemes, (const wg_clip *)) \
+	X(int32_t, wg_voice_get_visemes, (const wg_voice *, double, wg_visemes *)) \
+	X(int32_t, wg_visemes_map, (const wg_visemes *, int32_t, float *, int32_t)) \
+	X(int32_t, wg_viseme_set_size, (int32_t)) \
+	X(const char *, wg_viseme_name, (int32_t, int32_t)) \
+	X(int32_t, wg_lipsync_analyze, (const float *, int64_t, int32_t, double, const char *, const void *, size_t, wg_text *)) \
+	X(wg_bank *, wg_bank_load_io, (wg_runtime *, const wg_bank_io *, const char *, wg_text *)) \
+	X(void, wg_bank_describe, (const wg_bank *, wg_text *)) \
+	X(int32_t, wg_bank_describe_file, (const char *, wg_text *)) \
+	X(int32_t, wg_bank_describe_io, (const wg_bank_io *, wg_text *)) \
+	X(int32_t, wg_bank_unload, (wg_bank *, wg_text *)) \
+	X(void, wg_bank_list, (wg_runtime *, wg_text *)) \
+	X(wg_graph *, wg_bank_find_graph, (wg_runtime *, const char *, void *)) \
+	X(int32_t, wg_states_load, (wg_runtime *, const char *, int32_t, wg_text *)) \
+	X(void, wg_states_save, (wg_runtime *, wg_text *)) \
+	X(void, wg_states_reset, (wg_runtime *)) \
+	X(void, wg_states_snapshot, (wg_runtime *, wg_text *)) \
+	X(uint64_t, wg_states_changes, (wg_runtime *)) \
+	X(int32_t, wg_state_set, (wg_runtime *, const char *, const char *, int32_t *)) \
+	X(int32_t, wg_state_get, (wg_runtime *, const char *, wg_text *)) \
+	X(int32_t, wg_global_param_set, (wg_runtime *, const char *, double)) \
+	X(double, wg_global_param_get, (wg_runtime *, const char *, int32_t *)) \
+	X(int32_t, wg_voice_get_status, (const wg_voice *, wg_voice_status *)) \
+	X(const char *, wg_voice_state_name, (int32_t)) \
+	X(const char *, wg_voice_reason_name, (int32_t))
 
 #ifdef __cplusplus
 }

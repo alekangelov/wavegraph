@@ -138,6 +138,10 @@ void WaveGraphMusic::set_beat_unit(int32_t p_unit) { call_runtime("set_beat_unit
 int32_t WaveGraphMusic::get_beat_unit() const { return call_runtime("get_beat_unit"); }
 void WaveGraphMusic::set_initial_state(const String &p_state) { call_runtime("set_initial_state", args(p_state)); }
 String WaveGraphMusic::get_initial_state() const { return call_runtime("get_initial_state"); }
+void WaveGraphMusic::set_follow_group(const String &p_group) { call_runtime("set_follow_group", args(p_group)); }
+String WaveGraphMusic::get_follow_group() const { return call_runtime("get_follow_group"); }
+void WaveGraphMusic::set_follow_parameters(bool p_follow) { call_runtime("set_follow_parameters", args(p_follow)); }
+bool WaveGraphMusic::get_follow_parameters() const { return call_runtime("get_follow_parameters"); }
 void WaveGraphMusic::set_random_seed(int64_t p_seed) { call_runtime("set_random_seed", args(p_seed)); }
 int64_t WaveGraphMusic::get_random_seed() const { return call_runtime("get_random_seed"); }
 
@@ -338,6 +342,10 @@ void WaveGraphMusic::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_beat_unit"), &WaveGraphMusic::get_beat_unit);
 	ClassDB::bind_method(D_METHOD("set_initial_state", "state"), &WaveGraphMusic::set_initial_state);
 	ClassDB::bind_method(D_METHOD("get_initial_state"), &WaveGraphMusic::get_initial_state);
+	ClassDB::bind_method(D_METHOD("set_follow_group", "group"), &WaveGraphMusic::set_follow_group);
+	ClassDB::bind_method(D_METHOD("get_follow_group"), &WaveGraphMusic::get_follow_group);
+	ClassDB::bind_method(D_METHOD("set_follow_parameters", "follow"), &WaveGraphMusic::set_follow_parameters);
+	ClassDB::bind_method(D_METHOD("get_follow_parameters"), &WaveGraphMusic::get_follow_parameters);
 	ClassDB::bind_method(D_METHOD("set_random_seed", "seed"), &WaveGraphMusic::set_random_seed);
 	ClassDB::bind_method(D_METHOD("get_random_seed"), &WaveGraphMusic::get_random_seed);
 
@@ -417,6 +425,8 @@ void WaveGraphMusic::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "beats_per_bar", PROPERTY_HINT_RANGE, "1,32,1"), "set_beats_per_bar", "get_beats_per_bar");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "beat_unit", PROPERTY_HINT_RANGE, "1,64,1"), "set_beat_unit", "get_beat_unit");
 	ADD_PROPERTY(PropertyInfo(Variant::STRING, "initial_state"), "set_initial_state", "get_initial_state");
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "follow_group"), "set_follow_group", "get_follow_group");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "follow_parameters"), "set_follow_parameters", "get_follow_parameters");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "random_seed"), "set_random_seed", "get_random_seed");
 
 	ADD_SIGNAL(MethodInfo("music_changed"));

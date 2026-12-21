@@ -884,6 +884,10 @@ void WaveGraph::_bind_methods() {
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("reset_mix_stats"), &WaveGraph::reset_mix_stats);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("load_bank", "path"), &WaveGraph::load_bank);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_memory_stats"), &WaveGraph::get_memory_stats);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("set_state", "group", "state"), &WaveGraph::set_state);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_state", "group"), &WaveGraph::get_state);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("set_global_parameter", "name", "value"), &WaveGraph::set_global_parameter);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_global_parameter", "name"), &WaveGraph::get_global_parameter);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("reset_memory_stats"), &WaveGraph::reset_memory_stats);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("set_memory_budget", "category", "bytes"), &WaveGraph::set_memory_budget);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("set_load_policy", "policy"), &WaveGraph::set_load_policy);

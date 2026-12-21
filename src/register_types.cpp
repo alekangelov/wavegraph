@@ -12,6 +12,7 @@
 #include "wave_graph_captions.h"
 #include "wave_graph_mixer.h"
 #include "wave_graph_music.h"
+#include "wave_graph_states.h"
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
@@ -58,6 +59,11 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	Engine::get_singleton()->register_singleton("WaveGraphMixer", wavegraph_mixer);
 	GDREGISTER_CLASS(WaveGraphCaptions);
 	WaveGraphCaptions::create_singleton();
+	// Global states and parameters: the project's definitions load now, so
+	// graphs and music compiled later already see them.
+	GDREGISTER_CLASS(WaveGraphStates);
+	WaveGraphStates::register_settings();
+	WaveGraphStates::create_singleton();
 	GDREGISTER_CLASS(WaveGraphMusicPlayback);
 	GDREGISTER_CLASS(WaveGraphMusic);
 	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraphMusic);
@@ -108,6 +114,7 @@ static void uninitialize_wavegraph_module(ModuleInitializationLevel p_level) {
 		wavegraph_mixer = nullptr;
 	}
 	WaveGraphCaptions::free_singleton();
+	WaveGraphStates::free_singleton();
 	ResourceLoader::get_singleton()->remove_resource_format_loader(wavemusic_loader);
 	wavemusic_loader.unref();
 	ResourceSaver::get_singleton()->remove_resource_format_saver(wavemusic_saver);
@@ -131,6 +138,7 @@ static void wavegraph_startup() {
 static void wavegraph_frame() {
 	if (registered) {
 		live_server::frame();
+		WaveGraphStates::frame(); // state_changed for changes made elsewhere (Live Link)
 	}
 }
 

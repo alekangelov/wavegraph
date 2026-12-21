@@ -19,6 +19,7 @@
 
 namespace godot {
 
+class WaveGraph;
 class WaveGraphMusic;
 
 class WaveGraphMusicPlayback : public AudioStreamPlayback {
@@ -134,6 +135,10 @@ public:
 	bool rename_parameter(const String &p_old, const String &p_new);
 	bool set_parameter_property(const String &p_name, const String &p_key, const Variant &p_value);
 	Array get_parameters() const;
+
+	// MIDI tracks played in time with the music (wave_graph_midi.cpp).
+	int32_t play_midi(const Variant &p_midi, const Ref<WaveGraph> &p_instrument, const Dictionary &p_options = Dictionary());
+	bool stop_midi(int32_t p_track = -1);
 
 	bool compile();
 	Array get_diagnostics() const;

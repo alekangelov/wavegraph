@@ -14,6 +14,7 @@
 #include "wave_graph_dialogue.h"
 #include "wave_graph_mixer.h"
 #include "wave_graph_music.h"
+#include "wave_graph_midi.h"
 #include "wave_graph_objects.h"
 #include "wave_graph_server.h"
 #include "wave_graph_spatial.h"
@@ -76,6 +77,8 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	WaveGraphStates::create_singleton();
 	GDREGISTER_CLASS(WaveGraphMusicPlayback);
 	GDREGISTER_CLASS(WaveGraphMusic);
+	GDREGISTER_CLASS(WaveGraphMidi);
+	wgb::bind_midi_statics(); // WaveGraph.midi_event, render_midi, get_haptics (wave_graph_midi.cpp)
 	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraphMusic);
 	GDREGISTER_CLASS(ResourceFormatSaverWaveGraphMusic);
 	GDREGISTER_CLASS(WaveGraphServerPlayback);

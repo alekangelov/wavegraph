@@ -1398,6 +1398,103 @@ WG_API const char *wg_alloc_tag_name(int32_t tag); /* static text: "voices" */
 WG_API int64_t wg_capture_render(wg_runtime *rt, const char *capture_json, const char *options_json, int64_t max_frames, float *out, wg_text *r_info);
 
 /* ------------------------------------------------------------------------ */
+/* MIDI (docs: midi.md). These functions are additions to API version 1.
+ *
+ * Graphs hear MIDI through their MIDI Note node (note, frequency with pitch
+ * bend, velocity, gate, note on/off triggers) and MIDI CC node (a controller,
+ * pitch bend or channel pressure as a value), on the exact frame.
+ *
+ * A wg_midi is a parsed Standard MIDI File (format 0 or 1, .mid or RIFF
+ * .rmi). A MIDI player plays one through a pool of voices of an instrument
+ * graph (options.polyphony voices, a voice per note, the oldest note stolen
+ * past that); controllers and pitch bend reach every voice. Standalone, it
+ * follows the file's tempo map (or options.bpm); attached to a music
+ * (wg_music_play_midi) one quarter note is one beat of the music, so notes
+ * stay locked to the music's tempo, ramps and transitions, and the file
+ * loops. Notes land on exact frames; a render is the same bits for every
+ * callback size.
+ *
+ * options_json (may be NULL): {"polyphony": 1-32 (8), "loop": bool (false;
+ * true with a music), "loop_beats": n (0: the file rounded up to whole
+ * bars), "bpm": n (0: the file's tempo), "channel": 0-16 (0: all),
+ * "transpose": semitones, "velocity_scale": x, "follow_music": bool (true),
+ * "segment": music segment name (play only in it, restarting at its entry),
+ * "cc": {"74": "input name", ...} (controller -> graph float input, scaled
+ * to its range, applied at the 64-frame step it falls in)}. */
+typedef struct wg_midi wg_midi; /* a parsed MIDI file; refcounted, immutable */
+typedef struct wg_midi_player wg_midi_player;
+
+/* NULL with r_error when the data isn't a MIDI file. */
+WG_API wg_midi *wg_midi_load(const uint8_t *data, size_t size, wg_text *r_error);
+WG_API wg_midi *wg_midi_retain(wg_midi *midi);
+WG_API void wg_midi_release(wg_midi *midi);
+/* {"format","ppq","tracks","events","notes","bpm","tempo_changes","beats",
+ * "seconds","numerator","denominator","lowest_note","highest_note",
+ * "channels","track_names"} */
+WG_API void wg_midi_info(const wg_midi *midi, wg_text *r_json);
+/* Live MIDI (a keyboard, the game): every MIDI node of every voice hears it
+ * at its next segment. status 0x80-0xEF. Main thread (one sender). */
+WG_API void wg_midi_send(wg_runtime *rt, int32_t status, int32_t data1, int32_t data2);
+/* One voice's MIDI nodes only, delay_frames after the voice next mixes.
+ * WG_ERR_UNAVAILABLE when the graph has no MIDI node. One sending thread
+ * per voice. */
+WG_API int32_t wg_voice_midi(wg_voice *voice, int32_t status, int32_t data1, int32_t data2, int64_t delay_frames);
+/* midi NULL: a live player (notes from wg_midi_player_send only). */
+WG_API wg_midi_player *wg_midi_player_create(wg_graph *instrument, wg_midi *midi, const char *options_json, wg_text *r_error);
+WG_API void wg_midi_player_destroy(wg_midi_player *player);
+WG_API void wg_midi_player_start(wg_midi_player *player); /* from the top */
+WG_API void wg_midi_player_stop(wg_midi_player *player); /* notes off; they ring out */
+/* A live note or controller, played at the player's next 64-frame step.
+ * One sending thread. */
+WG_API int32_t wg_midi_player_send(wg_midi_player *player, int32_t status, int32_t data1, int32_t data2);
+/* AUDIO THREAD: renders frames stereo frames into out; returns frames. */
+WG_API int32_t wg_midi_player_mix(wg_midi_player *player, float *out, int32_t frames);
+/* The song ended (not looping) and every voice rang out. */
+WG_API int32_t wg_midi_player_is_finished(const wg_midi_player *player);
+/* {"notes_on","notes_played","beat","finished","overflow"} */
+WG_API void wg_midi_player_status(const wg_midi_player *player, wg_text *r_json);
+/* Offline: plays the file through the instrument into out (512-frame
+ * callbacks) until it ends or max_frames. Returns the frames written. */
+WG_API int64_t wg_midi_render(wg_graph *instrument, wg_midi *midi, const char *options_json, int64_t max_frames, float *out);
+/* A MIDI track on a music: every playback of it (those playing now, from
+ * their current beat, and later ones, and wg_music_render) plays the file
+ * through the instrument in time with the music. Returns a track id > 0,
+ * or 0 with r_error. At most 8 tracks per music. */
+WG_API int32_t wg_music_play_midi(wg_music *music, wg_midi *midi, wg_graph *instrument, const char *options_json, wg_text *r_error);
+/* track -1: every track. Notes end; they ring out. */
+WG_API int32_t wg_music_stop_midi(wg_music *music, int32_t track);
+
+/* ------------------------------------------------------------------------ */
+/* Output ports and haptics (docs: ports.md). These functions are additions
+ * to API version 1.
+ *
+ * An Output Port node sends a voice's audio to a named port next to the main
+ * output: "haptics" (controller vibration), "controller" (a controller's
+ * speaker), "chat_safe" (a mix without licensed music, for streams and
+ * voice chat) or any name (16 names per process). */
+
+/* One read of a port's haptics analysis: the loudest envelope of every
+ * voice feeding it since the last read. */
+typedef struct wg_haptics_frame {
+	float strong; /* 0-1: the low band (< 120 Hz), for a large low-frequency motor */
+	float weak; /* 0-1: 120 Hz - 1 kHz, for a small high-frequency motor */
+	float frequency; /* Hz of the low band (0: unknown) */
+	int32_t active; /* 1 when a voice fed the port since the last read */
+} wg_haptics_frame;
+
+/* Main thread, once a frame. port NULL: "haptics". WG_ERR_NOT_FOUND
+ * before any graph used the port. */
+WG_API int32_t wg_haptics_read(wg_runtime *rt, const char *port, wg_haptics_frame *r_frame);
+/* The port names in use: ["haptics", ...]. */
+WG_API void wg_ports_list(wg_runtime *rt, wg_text *r_json);
+/* A voice's Output Port nodes and the audio each rendered: up to frames
+ * stereo frames since the last read, oldest first (4096 kept; a slow
+ * reader loses the oldest). One reading thread (any). */
+WG_API int32_t wg_voice_port_count(const wg_voice *voice);
+WG_API void wg_voice_port_name(const wg_voice *voice, int32_t index, wg_text *r_name);
+WG_API int32_t wg_voice_port_read(wg_voice *voice, int32_t index, float *out, int32_t frames);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -1654,7 +1751,29 @@ WG_API int64_t wg_capture_render(wg_runtime *rt, const char *capture_json, const
 	X(int32_t, wg_runtime_threads, (void)) \
 	X(int32_t, wg_stream_pump, (void)) \
 	X(const char *, wg_platform_string, (void)) \
-	X(int64_t, wg_capture_render, (wg_runtime *, const char *, const char *, int64_t, float *, wg_text *))
+	X(int64_t, wg_capture_render, (wg_runtime *, const char *, const char *, int64_t, float *, wg_text *)) \
+	X(wg_midi *, wg_midi_load, (const uint8_t *, size_t, wg_text *)) \
+	X(wg_midi *, wg_midi_retain, (wg_midi *)) \
+	X(void, wg_midi_release, (wg_midi *)) \
+	X(void, wg_midi_info, (const wg_midi *, wg_text *)) \
+	X(void, wg_midi_send, (wg_runtime *, int32_t, int32_t, int32_t)) \
+	X(int32_t, wg_voice_midi, (wg_voice *, int32_t, int32_t, int32_t, int64_t)) \
+	X(wg_midi_player *, wg_midi_player_create, (wg_graph *, wg_midi *, const char *, wg_text *)) \
+	X(void, wg_midi_player_destroy, (wg_midi_player *)) \
+	X(void, wg_midi_player_start, (wg_midi_player *)) \
+	X(void, wg_midi_player_stop, (wg_midi_player *)) \
+	X(int32_t, wg_midi_player_send, (wg_midi_player *, int32_t, int32_t, int32_t)) \
+	X(int32_t, wg_midi_player_mix, (wg_midi_player *, float *, int32_t)) \
+	X(int32_t, wg_midi_player_is_finished, (const wg_midi_player *)) \
+	X(void, wg_midi_player_status, (const wg_midi_player *, wg_text *)) \
+	X(int64_t, wg_midi_render, (wg_graph *, wg_midi *, const char *, int64_t, float *)) \
+	X(int32_t, wg_music_play_midi, (wg_music *, wg_midi *, wg_graph *, const char *, wg_text *)) \
+	X(int32_t, wg_music_stop_midi, (wg_music *, int32_t)) \
+	X(int32_t, wg_haptics_read, (wg_runtime *, const char *, wg_haptics_frame *)) \
+	X(void, wg_ports_list, (wg_runtime *, wg_text *)) \
+	X(int32_t, wg_voice_port_count, (const wg_voice *)) \
+	X(void, wg_voice_port_name, (const wg_voice *, int32_t, wg_text *)) \
+	X(int32_t, wg_voice_port_read, (wg_voice *, int32_t, float *, int32_t))
 
 #ifdef __cplusplus
 }

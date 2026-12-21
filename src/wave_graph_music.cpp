@@ -3,6 +3,8 @@
 
 #include "wave_graph_music.h"
 
+#include "wave_graph.h"
+
 #include "audit.h"
 #include "live_link.h"
 
@@ -376,6 +378,8 @@ TypedArray<Dictionary> WaveGraphMusic::_get_parameter_list() const {
 }
 
 void WaveGraphMusic::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("play_midi", "midi", "instrument", "options"), &WaveGraphMusic::play_midi, DEFVAL(Dictionary()));
+	ClassDB::bind_method(D_METHOD("stop_midi", "track"), &WaveGraphMusic::stop_midi, DEFVAL(-1));
 	ClassDB::bind_method(D_METHOD("set_bpm", "bpm"), &WaveGraphMusic::set_bpm);
 	ClassDB::bind_method(D_METHOD("get_bpm"), &WaveGraphMusic::get_bpm);
 	ClassDB::bind_method(D_METHOD("set_beats_per_bar", "beats"), &WaveGraphMusic::set_beats_per_bar);

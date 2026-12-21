@@ -823,6 +823,161 @@ WG_API void wg_voice_mixer_stats_get(const wg_voice_mixer *mixer, wg_voice_mixer
 WG_API int64_t wg_voice_trace_id(const wg_voice *voice);
 
 /* ------------------------------------------------------------------------ */
+/* Spatial: speaker layouts, multichannel panning and downmix, propagation
+ * through rooms and portals, early reflections (docs: output.md, world.md
+ * "Rooms, portals and reflections"). These functions are additions to API
+ * version 1.
+ *
+ * Graphs render stereo. Multichannel output places a voice's stereo output
+ * in a speaker layout up to 7.1.4: as a bed (L/R to the front pair) or as a
+ * positioned source (VBAP at an azimuth and elevation). wg_voice_mix is
+ * unchanged; wg_voice_mix_multi with WG_LAYOUT_STEREO and WG_PAN_BED gives
+ * the same bits. Conventions: azimuth in degrees, 0 ahead, + right, ±180
+ * behind; elevation in degrees, + up; positions in the game's units with y
+ * up (Godot's). Everything here is deterministic and never allocates. */
+
+/* Speaker layouts. Channel orders (WAVEFORMATEXTENSIBLE / SMPTE):
+ *   STEREO  L R
+ *   5_1     L R C LFE Ls Rs                 (Ls/Rs at ±110)
+ *   7_1     L R C LFE Lrs Rrs Lss Rss       (rear ±150, side ±90)
+ *   7_1_4   7.1 + Ltf Rtf Ltr Rtr           (height ±45 / ±135, 45 up) */
+enum {
+	WG_LAYOUT_STEREO = 0,
+	WG_LAYOUT_5_1 = 1,
+	WG_LAYOUT_7_1 = 2,
+	WG_LAYOUT_7_1_4 = 3,
+	WG_LAYOUT_COUNT = 4,
+};
+#define WG_MAX_CHANNELS 12
+
+/* Pan modes (wg_pan.mode). */
+enum {
+	WG_PAN_BED = 0, /* L to the front left, R to the front right */
+	WG_PAN_POSITION = 1, /* VBAP at azimuth/elevation; width splits L and R */
+};
+
+typedef struct wg_speaker {
+	const char *name; /* static text: "L", "Rss", "Ltf", ... */
+	float azimuth;
+	float elevation;
+	int32_t lfe; /* 1 for the LFE channel (never panned to) */
+} wg_speaker;
+
+typedef struct wg_pan {
+	uint32_t struct_size; /* sizeof(wg_pan), set by the caller */
+	int32_t mode; /* WG_PAN_* */
+	float azimuth;
+	float elevation;
+	float width; /* degrees between L and R; 0: the mono mix at one point */
+	float spread; /* 0-1: widens the source up to ±90 degrees */
+	float lfe; /* linear send of the mono mix to the LFE channel */
+} wg_pan;
+
+/* Per-source pan state: gains ramp from the last call to the new ones, so a
+ * moving source never clicks. Zero it (or wg_pan_state_reset) before the
+ * first call; the first call jumps. */
+typedef struct wg_pan_state {
+	float gains[2][WG_MAX_CHANNELS];
+	int32_t primed;
+} wg_pan_state;
+
+/* Channels of a layout (0: unknown layout). */
+WG_API int32_t wg_layout_channels(int32_t layout);
+/* One speaker of a layout. WG_OK or WG_ERR_INVALID. */
+WG_API int32_t wg_layout_speaker(int32_t layout, int32_t channel, wg_speaker *r_speaker);
+/* Unit-power gains for a direction (sum of squares 1; LFE 0). Writes up to
+ * max gains; returns the layout's channel count (0: unknown layout).
+ * Horizontal layouts pan on the ear-level ring (stereo folds the rear to the
+ * front); 7.1.4 pans in 3D (below the horizon folds to it). */
+WG_API int32_t wg_pan_gains(int32_t layout, float azimuth, float elevation, float spread, float *r_gains, int32_t max);
+/* Downmix (or placement into a bigger layout) as a to_channels x
+ * from_channels row-major matrix: 7.1.4 -> 7.1 folds heights into the ear
+ * level at -3 dB, 7.1 -> 5.1 sums side and rear at -3 dB, 5.1 -> stereo is
+ * ITU-R BS.775 (C and surrounds at -3 dB, LFE dropped); bigger steps chain.
+ * Writes up to max values; returns to x from (0: unknown layout). */
+WG_API int32_t wg_downmix_matrix(int32_t from_layout, int32_t to_layout, float *r_matrix, int32_t max);
+/* AUDIO THREAD. Applies wg_downmix_matrix to interleaved frames (in and out
+ * must not overlap). Returns the output channel count (0: unknown layout). */
+WG_API int32_t wg_downmix(int32_t from_layout, int32_t to_layout, const float *in, float *out, int32_t frames);
+WG_API void wg_pan_state_reset(wg_pan_state *state);
+/* AUDIO THREAD. Interleaved stereo in, interleaved layout channels out
+ * (overwritten). pan NULL: WG_PAN_BED. Returns the channel count. */
+WG_API int32_t wg_pan_mix(const float *stereo, int32_t frames, int32_t layout, const wg_pan *pan, wg_pan_state *state, float *out);
+/* AUDIO THREAD: wg_voice_mix into a layout: renders up to frames frames,
+ * writes frames x wg_layout_channels(layout) interleaved floats (the rest of
+ * the buffer is zeroed). state: this voice's pan state (NULL: no ramp).
+ * Returns the frames written (fewer: the voice ended). */
+WG_API int32_t wg_voice_mix_multi(wg_voice *voice, float *out, int32_t frames, float rate_scale, int32_t layout, const wg_pan *pan, wg_pan_state *state);
+
+/* Propagation through portals. A portal is an opening (a rectangle) between
+ * two rooms; room ids are the host's (0: outside every room). */
+typedef struct wg_portal {
+	float center[3];
+	float normal[3]; /* unit, either side */
+	float right[3]; /* unit, in the opening's plane */
+	float half_width; /* along right */
+	float half_height; /* along normal x right */
+	int32_t room_a;
+	int32_t room_b;
+	float open; /* 0 (closed, impassable) .. 1 */
+} wg_portal;
+
+#define WG_MAX_PATH_PORTALS 8
+
+typedef struct wg_propagation_path {
+	int32_t found; /* 1: a path exists (same room: the direct path) */
+	int32_t portal_count;
+	int32_t portals[WG_MAX_PATH_PORTALS]; /* indices into the portals passed in */
+	float points[WG_MAX_PATH_PORTALS][3]; /* where the path crosses each opening */
+	float distance; /* along the path */
+	float direct_distance; /* straight line */
+	float bend_degrees; /* summed bend around the openings' edges */
+	float diffraction; /* bend / 180, 0-1 (Spatial Info's Diffraction) */
+	float gain; /* diffraction loss x the portals' openness, linear */
+	float cutoff_hz; /* the diffraction low-pass */
+	float virtual_position[3]; /* the apparent source: towards the last opening, at path distance */
+} wg_propagation_path;
+
+/* Diffraction loss for a path bending by bend_degrees around edges:
+ * -20 dB x bend/180, low-pass at 20 kHz x 2^(-6.5 x bend/180). */
+WG_API void wg_diffraction_model(float bend_degrees, float *r_gain, float *r_cutoff_hz);
+/* The loudest path from the source's room to the listener's through at most
+ * max_portals (1-8) open portals, each opening's crossing point pulled tight.
+ * Returns found (0: no open path; the host then treats walls as occlusion). */
+WG_API int32_t wg_propagation_solve(const wg_portal *portals, int32_t count, int32_t source_room, const float source[3], int32_t listener_room, const float listener[3], int32_t max_portals, wg_propagation_path *r_path);
+
+/* Early reflections: first-order image sources off a box room's faces. */
+typedef struct wg_acoustic_box {
+	float center[3];
+	float axes[3][3]; /* unit x, y, z axes */
+	float half_extents[3];
+	/* Energy absorption 0-1 per face (-x, +x, -y floor, +y ceiling, -z, +z)
+	 * at 125 Hz, 1 kHz and 4 kHz. */
+	float absorption[6][3];
+} wg_acoustic_box;
+
+typedef struct wg_reflection_tap {
+	float delay_ms; /* after the direct sound */
+	float gain; /* linear, relative to the direct sound */
+	float azimuth; /* listener-relative */
+	float elevation;
+	float cutoff_hz; /* the surface's high-frequency loss */
+} wg_reflection_tap;
+
+#define WG_MAX_REFLECTION_TAPS 8
+
+/* Taps for a source and listener both inside the box (else 0). listener_basis:
+ * the listener's right, up and back axes. speed_of_sound <= 1: 343. Returns
+ * the taps written (up to 6). */
+WG_API int32_t wg_reflections_image_source(const wg_acoustic_box *room, const float source[3], const float listener[3], const float listener_basis[3][3], float speed_of_sound, wg_reflection_tap *r_taps, int32_t max);
+/* The reflection table the Early Reflections node reads (a voice's
+ * _wg_reflections input names its slot). Slots 1..256; 0: the table is full.
+ * Set and release on the main thread; the audio thread reads without locks. */
+WG_API int32_t wg_reflections_acquire(void);
+WG_API void wg_reflections_release(int32_t slot);
+WG_API int32_t wg_reflections_set(int32_t slot, const wg_reflection_tap *taps, int32_t count);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -988,7 +1143,21 @@ WG_API int64_t wg_voice_trace_id(const wg_voice *voice);
 	X(int32_t, wg_voice_mixer_mix, (wg_voice_mixer *, float *, int32_t, float)) \
 	X(void, wg_voice_mixer_gains, (const wg_voice_mixer *, int32_t, float *, float *)) \
 	X(void, wg_voice_mixer_stats_get, (const wg_voice_mixer *, wg_voice_mixer_stats *)) \
-	X(int64_t, wg_voice_trace_id, (const wg_voice *))
+	X(int64_t, wg_voice_trace_id, (const wg_voice *)) \
+	X(int32_t, wg_layout_channels, (int32_t)) \
+	X(int32_t, wg_layout_speaker, (int32_t, int32_t, wg_speaker *)) \
+	X(int32_t, wg_pan_gains, (int32_t, float, float, float, float *, int32_t)) \
+	X(int32_t, wg_downmix_matrix, (int32_t, int32_t, float *, int32_t)) \
+	X(int32_t, wg_downmix, (int32_t, int32_t, const float *, float *, int32_t)) \
+	X(void, wg_pan_state_reset, (wg_pan_state *)) \
+	X(int32_t, wg_pan_mix, (const float *, int32_t, int32_t, const wg_pan *, wg_pan_state *, float *)) \
+	X(int32_t, wg_voice_mix_multi, (wg_voice *, float *, int32_t, float, int32_t, const wg_pan *, wg_pan_state *)) \
+	X(void, wg_diffraction_model, (float, float *, float *)) \
+	X(int32_t, wg_propagation_solve, (const wg_portal *, int32_t, int32_t, const float *, int32_t, const float *, int32_t, wg_propagation_path *)) \
+	X(int32_t, wg_reflections_image_source, (const wg_acoustic_box *, const float *, const float *, const float (*)[3], float, wg_reflection_tap *, int32_t)) \
+	X(int32_t, wg_reflections_acquire, (void)) \
+	X(void, wg_reflections_release, (int32_t)) \
+	X(int32_t, wg_reflections_set, (int32_t, const wg_reflection_tap *, int32_t))
 
 #ifdef __cplusplus
 }

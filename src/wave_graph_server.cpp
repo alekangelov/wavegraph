@@ -257,6 +257,16 @@ WaveGraphServer::BusOut *WaveGraphServer::_bus_out(const String &p_bus, int32_t 
 	wg_voice_mixer *m = wgapi.wg_voice_mixer_create(MIXER_CAPACITY, MIXER_MAX_FRAMES);
 	ERR_FAIL_NULL_V_MSG(m, nullptr, "WaveGraphServer: the runtime couldn't create a voice mixer.");
 	wgapi.wg_voice_mixer_set_occlusion_db(m, occlusion_db);
+	if (!voice_threads_set) {
+		voice_threads_set = true;
+		ProjectSettings *ps = ProjectSettings::get_singleton();
+		if (ps->has_setting("wavegraph/mixing/voice_threads")) {
+			voice_threads = int32_t(ps->get_setting("wavegraph/mixing/voice_threads"));
+		}
+	}
+	if (voice_threads != 1) {
+		wgapi.wg_voice_mixer_set_threads(m, voice_threads);
+	}
 	auto out = std::make_unique<BusOut>();
 	out->bus = p_bus;
 	out->mixer = m;
@@ -760,6 +770,16 @@ Array WaveGraphServer::get_nodes() const {
 	return out;
 }
 
+int32_t WaveGraphServer::set_voice_threads(int32_t p_threads) {
+	voice_threads = p_threads;
+	voice_threads_set = true;
+	int32_t used = 1;
+	for (const std::unique_ptr<BusOut> &b : buses) {
+		used = wgapi.wg_voice_mixer_set_threads(b->mixer, voice_threads);
+	}
+	return buses.empty() ? std::max(1, p_threads) : used;
+}
+
 void WaveGraphServer::set_occlusion_db(float p_db) {
 	occlusion_db = p_db;
 	for (const std::unique_ptr<BusOut> &b : buses) {
@@ -1017,7 +1037,7 @@ Dictionary WaveGraphServer::get_stats() const {
 	d["update_usec"] = int64_t(update_usec_last);
 	d["update_usec_average"] = updates ? double(update_usec_total) / double(updates) : 0.0;
 	d["updates"] = int64_t(updates);
-	uint64_t calls = 0, frames = 0, ns = 0, ns_max = 0, ns_update = 0;
+	uint64_t calls = 0, frames = 0, ns = 0, ns_max = 0, ns_update = 0, parallel = 0;
 	int32_t mixed = 0;
 	int32_t lite = 0;
 	Dictionary per_bus;
@@ -1036,6 +1056,9 @@ Dictionary WaveGraphServer::get_stats() const {
 		bd["voices"] = s.voices;
 		bd["calls"] = int64_t(s.calls);
 		bd["mix_usec_per_call"] = s.calls ? double(s.ns_total) / double(s.calls) / 1000.0 : 0.0;
+		bd["threads"] = s.threads;
+		bd["parallel_calls"] = int64_t(s.parallel_calls);
+		parallel += s.parallel_calls;
 		per_bus[b->bus] = bd;
 	}
 	d["buses"] = per_bus;
@@ -1045,6 +1068,8 @@ Dictionary WaveGraphServer::get_stats() const {
 	d["mix_usec_per_call"] = calls ? double(ns) / double(calls) / 1000.0 : 0.0;
 	d["mix_usec_max"] = double(ns_max) / 1000.0;
 	d["voices_mixed"] = mixed;
+	d["voice_threads"] = voice_threads; // set_voice_threads (docs: runtime.md "CPU and threads")
+	d["parallel_calls"] = int64_t(parallel);
 	d["lite_voices"] = lite; // on the lite path (docs/performance.md "Many voices")
 	d["runtime_update_usec_total"] = double(ns_update) / 1000.0;
 	return d;
@@ -1235,6 +1260,14 @@ Array s_get_nodes() {
 	WaveGraphServer *s = srv();
 	return s ? s->get_nodes() : Array();
 }
+int64_t s_set_voice_threads(int64_t p_threads) {
+	WaveGraphServer *s = srv();
+	return s ? s->set_voice_threads(int32_t(p_threads)) : 0;
+}
+int64_t s_get_voice_threads() {
+	WaveGraphServer *s = srv();
+	return s ? s->get_voice_threads() : 1;
+}
 void s_set_occlusion_db(float p_db) {
 	if (WaveGraphServer *s = srv()) {
 		s->set_occlusion_db(p_db);
@@ -1274,5 +1307,7 @@ void WaveGraphServer::_bind_methods() {
 	ClassDB::bind_static_method(c, D_METHOD("get_nodes"), &s_get_nodes);
 	ClassDB::bind_static_method(c, D_METHOD("get_listener"), &s_get_listener);
 	ClassDB::bind_static_method(c, D_METHOD("set_occlusion_db", "db"), &s_set_occlusion_db);
+	ClassDB::bind_static_method(c, D_METHOD("set_voice_threads", "threads"), &s_set_voice_threads);
+	ClassDB::bind_static_method(c, D_METHOD("get_voice_threads"), &s_get_voice_threads);
 	ADD_SIGNAL(MethodInfo("finished", PropertyInfo(Variant::INT, "handle")));
 }

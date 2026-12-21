@@ -798,6 +798,10 @@ typedef struct wg_voice_mixer_stats {
 	uint64_t ns_max; /* the slowest call */
 	uint64_t ns_update; /* main thread: time inside wg_voice_mixer_update */
 	uint64_t updates;
+	/* 2.3: callers built against 2.2 pass the smaller struct_size and don't get these. */
+	int32_t threads; /* threads that render voices (wg_voice_mixer_set_threads); 1: the audio thread alone */
+	uint64_t parallel_calls; /* mix calls that rendered on several threads */
+	uint64_t ns_wait; /* audio thread: time waiting for workers to finish voices they had started */
 } wg_voice_mixer_stats;
 
 /* Main thread. capacity: voices at once; max_frames: the largest mix call
@@ -1307,6 +1311,18 @@ WG_API int32_t wg_voice_mixer_lite_count(const wg_voice_mixer *mixer);
  * dB (the Propagation node's default loss). The sound itself is the
  * graph's business; this only feeds audibility. Main thread. */
 WG_API void wg_voice_mixer_set_occlusion_db(wg_voice_mixer *mixer, float db);
+/* Threads that render the mixer's voices (docs/runtime.md "CPU and threads").
+ * 1 (the default): the calling audio thread alone. n > 1: n - 1 workers plus
+ * the audio thread; each mix call renders voices in parallel and adds them
+ * in slot order, so the output is bit-identical to one thread. Voices of a
+ * graph whose nodes share random state while rendering (Random Clip, Random,
+ * Chance, Cooldown, Clip Sequence, Noise, LFO, Step Sequencer, Impact, pack
+ * nodes) render in order on one thread, as one job per graph. 0: one per
+ * core but one, at most 8. Calls longer than max_frames, and builds without
+ * threads (Web), use one thread. Allocates capacity x max_frames x 8 bytes
+ * of voice buffers. Main thread, any time (it waits for a running mix call
+ * to finish before freeing the old workers). Returns the threads in use. */
+WG_API int32_t wg_voice_mixer_set_threads(wg_voice_mixer *mixer, int32_t threads);
 
 /* VCAs: named level controls over voice categories and host buses. A
  * category's voices get the VCA gain (ramped, with the HDR gain); a bus gets
@@ -1711,6 +1727,7 @@ WG_API int32_t wg_graph_variant_text(wg_graph *parent, const char *parent_path, 
 	X(int32_t, wg_voice_cut_at, (wg_voice *, int64_t)) \
 	X(int32_t, wg_voice_mixer_lite_count, (const wg_voice_mixer *)) \
 	X(void, wg_voice_mixer_set_occlusion_db, (wg_voice_mixer *, float)) \
+	X(int32_t, wg_voice_mixer_set_threads, (wg_voice_mixer *, int32_t)) \
 	X(int32_t, wg_vca_set, (const char *, const char *)) \
 	X(void, wg_vca_remove, (const char *)) \
 	X(void, wg_vca_clear, (void)) \

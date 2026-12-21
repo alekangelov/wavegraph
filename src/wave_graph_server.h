@@ -112,6 +112,11 @@ class WaveGraphServer : public Object {
 	};
 
 	float occlusion_db = 18.0f; // wg_voice_mixer_set_occlusion_db for every bus mixer
+	// wg_voice_mixer_set_threads for every bus mixer (1: Godot's audio thread
+	// alone). Read from wavegraph/mixing/voice_threads when the first bus
+	// mixer is made, unless set_voice_threads came first.
+	int32_t voice_threads = 1;
+	bool voice_threads_set = false;
 
 	struct ObjectRec {
 		uint64_t id = 0;
@@ -247,6 +252,11 @@ public:
 	// How much quieter full occlusion counts for virtual voices and stealing.
 	void set_occlusion_db(float p_db);
 	float get_occlusion_db() const { return occlusion_db; }
+	// Threads that render the posted voices of each bus (docs: runtime.md
+	// "CPU and threads"): 1 (default), n, or 0 for one per core but one.
+	// Bit-identical to one thread. Returns the threads in use.
+	int32_t set_voice_threads(int32_t p_threads);
+	int32_t get_voice_threads() const { return voice_threads; }
 	int32_t get_object_count() const;
 	Dictionary get_stats() const;
 	void reset_stats();

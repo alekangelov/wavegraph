@@ -32,7 +32,7 @@ func _ready() -> void:
 	# Offline: the test drives frames and mixes the bus itself.
 	WaveGraphServer.set_output_enabled(false)
 	WaveGraphServer.set_auto_update(false)
-	for section in ["basics", "spatial", "parameters", "stopping", "cleanup", "admission", "determinism", "bench", "audit", "output"]:
+	for section in ["basics", "spatial", "parameters", "stopping", "cleanup", "admission", "determinism", "threads", "bench", "audit", "output"]:
 		if only.is_empty() or section in only or section == "audit":
 			await call("_" + section)
 	finish()
@@ -321,6 +321,48 @@ func _determinism() -> void:
 		for n in nodes:
 			n.queue_free()
 	check("same scene, same output (bit for bit)", sums[0] == sums[1] and sums[0] > 0.0, "%.6f vs %.6f" % sums)
+
+
+## Voices on several threads (set_voice_threads): the same scene on 1 and 4
+## threads gives the same bits. Tones of four graphs (independent voices) and
+## picked clips of one graph (its voices share the graph's random state and
+## render in order on one thread).
+func _threads() -> void:
+	var listener := _node3d(Vector3.ZERO)
+	WaveGraphServer.set_listener(listener)
+	var tones := [_tone(220.0), _tone(277.0), _tone(330.0), _tone(415.0)]
+	var picks := _make([["on_play", {}], ["random_clip", {"sets": [{"clips": ["res://sounds/gravel_1.wav", "res://sounds/gravel_2.wav", "res://sounds/gravel_3.wav"]}], "no_repeat": 1}],
+		["play_clip", {}], ["output", {}]],
+		[[0, "fire", 1, "pick"], [1, "picked", 2, "play"], [1, "clip", 2, "clip"], [2, "audio", 3, "audio"]])
+	var outs := []
+	for threads in [1, 4]:
+		check("set_voice_threads(%d)" % threads, WaveGraphServer.set_voice_threads(threads) == threads and WaveGraphServer.get_voice_threads() == threads, str(WaveGraphServer.get_voice_threads()))
+		picks.set_random_seed(5)
+		WaveGraphServer.reset_stats()
+		var nodes := []
+		var out := PackedVector2Array()
+		for i in 24:
+			var n := _node3d(Vector3(cos(i) * 6.0, 0, sin(i) * 6.0 - 2.0))
+			nodes.append(n)
+			WaveGraphServer.post(picks if i % 3 == 0 else tones[i % 4], n, {} if i % 3 == 0 else {"level": 0.05 + 0.01 * i})
+		for c in 30:
+			for k in nodes.size():
+				nodes[k].global_position.x += 0.03 * (k % 5 - 2)
+			WaveGraphServer.update(1.0 / 60.0)
+			out.append_array(_frames(CHUNK))
+		var st := WaveGraphServer.get_stats()
+		if threads > 1:
+			check("4 threads: calls ran in parallel", int(st["parallel_calls"]) > 20 and int(st["voice_threads"]) == 4, str(st["parallel_calls"]))
+		outs.append(out)
+		for n in nodes:
+			WaveGraphServer.stop_all(n)
+		_frames(CHUNK)
+		WaveGraphServer.update(0.0)
+		for n in nodes:
+			n.queue_free()
+	WaveGraphServer.set_voice_threads(1)
+	check("1 and 4 threads: the same bits", outs[0] == outs[1] and _peak(outs[0]) > 0.05, "peak %.3f" % _peak(outs[0]))
+	listener.queue_free()
 
 
 ## 1,000 emitters on moving nodes, in three scenes:

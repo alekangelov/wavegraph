@@ -925,6 +925,7 @@ void WaveGraph::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_virtualize"), &WaveGraph::get_virtualize);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("measure_loudness", "path"), &WaveGraph::measure_loudness);
 
+	_bind_reuse_methods(); // wave_graph_reuse.cpp
 	ClassDB::bind_method(D_METHOD("set_document", "text"), &WaveGraph::set_document);
 	ClassDB::bind_method(D_METHOD("get_document"), &WaveGraph::get_document);
 	// First, so the explicit properties below (also in the document) agree with it.

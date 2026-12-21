@@ -1495,6 +1495,51 @@ WG_API void wg_voice_port_name(const wg_voice *voice, int32_t index, wg_text *r_
 WG_API int32_t wg_voice_port_read(wg_voice *voice, int32_t index, float *out, int32_t frames);
 
 /* ------------------------------------------------------------------------ */
+/* Reuse: node presets and graph variants (docs: reuse.md). These functions
+ * are additions to API version 1.
+ *
+ * A node preset is named settings for one node type, as typed JSON:
+ * {"name": "Hall", "node_type": "reverb", "properties": {...}}. Factory
+ * presets ship with the runtime (the main effect nodes and the physical-model
+ * nodes); project presets are .wgpreset files the host keeps under
+ * res://wavegraph_presets/<node_type>/ and reads with wg_preset_parse.
+ *
+ * A variant is a .wavegraph whose "extends" names a parent graph; it stores
+ * only overrides (input defaults, node settings and clip sets by node id,
+ * removed nodes and wires) plus the nodes, wires and inputs it adds. The
+ * runtime resolves it through wg_host.load_graph on first use and again
+ * whenever the parent is edited; the graph's document is then the effective
+ * one (parent + overrides) and wg_graph_to_text writes the variant back,
+ * byte-identical when nothing changed. Cycles, a missing parent and overrides
+ * whose parent node is gone are reported in wg_graph_diagnostics.
+ * wg_graph_call adds: get_inheritance, is_variant, get_parent_path,
+ * get_flattened_text, revert_override(node, key), revert_input_override(input,
+ * key), is_overridden(node, key), get_node_origin(node) ("inherited",
+ * "added" or ""), apply_preset(node, preset), make_preset(node, name),
+ * preset_diff(node, preset). */
+
+/* Factory presets for node_type ("" or NULL: every type): a typed-JSON array. */
+WG_API void wg_presets_factory(const char *node_type, wg_text *r_json);
+/* A .wgpreset file's text -> the preset (typed JSON). WG_OK, or WG_ERR_PARSE
+ * with the reason in r_json (a JSON string). */
+WG_API int32_t wg_preset_parse(const char *text, wg_text *r_json);
+/* A preset (typed JSON) -> its canonical .wgpreset text (sorted keys, tabs). */
+WG_API int32_t wg_preset_format(const char *preset_json, wg_text *r_text);
+/* Sets the preset's properties on a node (the others stay). WG_OK,
+ * WG_ERR_NOT_FOUND (no such node) or WG_ERR_INVALID (bad preset, other type). */
+WG_API int32_t wg_graph_apply_preset(wg_graph *graph, int32_t node, const char *preset_json);
+/* {extends, parent, resolved, chain, overrides, added_nodes, added_inputs,
+ * inherited_nodes, overridden_nodes, diagnostics} as typed JSON; {} when the
+ * graph isn't a variant. */
+WG_API void wg_graph_inheritance(wg_graph *graph, wg_text *r_json);
+/* The graph's effective document as plain .wavegraph text (a variant with its
+ * parents flattened in). WG_ERR_UNAVAILABLE while a variant can't resolve. */
+WG_API int32_t wg_graph_flattened_text(wg_graph *graph, wg_text *r_text);
+/* The text of a new variant of parent, which is saved at parent_path, with
+ * no overrides yet. */
+WG_API int32_t wg_graph_variant_text(wg_graph *parent, const char *parent_path, wg_text *r_text);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -1773,7 +1818,14 @@ WG_API int32_t wg_voice_port_read(wg_voice *voice, int32_t index, float *out, in
 	X(void, wg_ports_list, (wg_runtime *, wg_text *)) \
 	X(int32_t, wg_voice_port_count, (const wg_voice *)) \
 	X(void, wg_voice_port_name, (const wg_voice *, int32_t, wg_text *)) \
-	X(int32_t, wg_voice_port_read, (wg_voice *, int32_t, float *, int32_t))
+	X(int32_t, wg_voice_port_read, (wg_voice *, int32_t, float *, int32_t)) \
+	X(void, wg_presets_factory, (const char *, wg_text *)) \
+	X(int32_t, wg_preset_parse, (const char *, wg_text *)) \
+	X(int32_t, wg_preset_format, (const char *, wg_text *)) \
+	X(int32_t, wg_graph_apply_preset, (wg_graph *, int32_t, const char *)) \
+	X(void, wg_graph_inheritance, (wg_graph *, wg_text *)) \
+	X(int32_t, wg_graph_flattened_text, (wg_graph *, wg_text *)) \
+	X(int32_t, wg_graph_variant_text, (wg_graph *, const char *, wg_text *))
 
 #ifdef __cplusplus
 }

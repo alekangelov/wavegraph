@@ -131,6 +131,25 @@ public:
 	void set_extra(const String &p_key, const Variant &p_value);
 	Variant get_extra(const String &p_key, const Variant &p_default = Variant()) const;
 
+	// Reuse (wave_graph_reuse.cpp): variants (a graph that extends another and
+	// stores only overrides) and node presets.
+	bool is_variant() const;
+	String get_parent_path() const;
+	Dictionary get_inheritance() const;
+	String get_flattened_text() const;
+	String get_node_origin(int32_t p_id) const;
+	bool is_overridden(int32_t p_id, const String &p_key = String()) const;
+	bool revert_override(int32_t p_id, const String &p_key = String());
+	bool revert_input_override(const String &p_input, const String &p_key = String());
+	String make_variant_text() const;
+	static Array get_factory_presets(const String &p_type = String());
+	static Array list_presets(const String &p_type = String(), const String &p_dir = "res://wavegraph_presets");
+	bool apply_preset(int32_t p_id, const Dictionary &p_preset);
+	Dictionary make_preset(int32_t p_id, const String &p_name) const;
+	Dictionary preset_diff(int32_t p_id, const Dictionary &p_preset) const;
+	Error save_preset(int32_t p_id, const String &p_name, const String &p_dir = "res://wavegraph_presets") const;
+	static void _bind_reuse_methods();
+
 	void set_random_seed(int64_t p_seed);
 	int64_t get_random_seed() const;
 	void reset_random();

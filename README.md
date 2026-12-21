@@ -95,6 +95,12 @@ The `WaveGraphStates` singleton is the project-wide store: state groups (switche
 - Graphs send audio to Output Port nodes; `WaveGraph.get_haptics("haptics")` returns that port's strong/weak/frequency analysis and the `WaveGraphHaptics` node turns it into `Input.start_joy_vibration` each frame.
 - Test: `demo/tests/step53_midi_haptics.gd`.
 
+### Variants and node presets
+
+- A variant is a `.wavegraph` whose `"extends"` names a parent graph and that stores only overrides: node settings and clip sets by node id, input defaults, removed nodes and wires, plus the nodes it adds. It loads, plays and edits like any graph. Edits made with the normal calls become overrides, and edits to the parent reach the variant. `make_variant_text()` starts one from a saved graph. `is_variant()`, `get_parent_path()`, `get_inheritance()`, `get_flattened_text()`, `get_node_origin(id)`, `is_overridden(id, key)`, `revert_override(id, key)` and `revert_input_override(input, key)` inspect and revert it. Cycles, a missing parent and overrides whose parent node is gone show in `get_diagnostics()`.
+- Node presets: `WaveGraph.get_factory_presets(type)` returns the presets that ship for the effect nodes and the physical models. `WaveGraph.list_presets(type, dir)` adds the project's `res://wavegraph_presets/<type>/*.wgpreset` files. Use `apply_preset(id, preset)`, `preset_diff(id, preset)`, `make_preset(id, name)` and `save_preset(id, name, dir)` on a node.
+- Test: `demo/tests/step54_reuse.gd`.
+
 ### Captures: record a session, replay it bit for bit
 
 In a debug game (run from the editor or a debug export; release exports never record):

@@ -886,6 +886,7 @@ void WaveGraph::_bind_methods() {
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_record_start", "max_events"), &WaveGraph::live_record_start, DEFVAL(8192));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_record_stop"), &WaveGraph::live_record_stop);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_is_recording"), &WaveGraph::live_is_recording);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("render_capture", "capture", "options"), &WaveGraph::render_capture, DEFVAL(Dictionary()));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_live_link_port"), &WaveGraph::get_live_link_port);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_link_listen", "port", "lan"), &WaveGraph::live_link_listen, DEFVAL(false));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_request", "request"), &WaveGraph::live_request);

@@ -60,6 +60,21 @@ WaveGraphServer.post("res://sfx/horn.wavegraph", $Truck)   # a path works too
 
 Cost at 1,000 moving 3D emitters (`demo/tests/step47_server.gd -- --only=bench`, prints `STEP47 BENCH` lines; 44.1 kHz, 512-frame callbacks, Ryzen 7 5800X): the main-thread update takes 0.3-0.6 ms per frame (under a microsecond per emitter). The audio thread is the graphs themselves: 7-8 ms per 11.6 ms callback with all 1,000 audible (a tone, a distance curve and a filter each), 4 ms when a 50 m max distance leaves three quarters of them virtual, 2.5-3 ms for 1,000 footstep graphs stepping about once a second.
 
+### Captures: record a session, replay it bit for bit
+
+In a debug game (run from the editor or a debug export; release exports never record):
+
+```gdscript
+WaveGraph.live_record_start(16384)             # ERR_UNAVAILABLE in release builds
+# ... play ...
+var capture := WaveGraph.live_record_stop()    # a Dictionary: save it with JSON.stringify(capture, "\t", true, true)
+var r := WaveGraph.render_capture(capture)     # {ok, samples: PackedVector2Array, frames, rate, hash, voices, events, applied, warnings}
+```
+
+A capture holds every graph play, `parameters/<name>` write and `fire()`, every sound posted with `WaveGraphServer` (its parameters and attenuation settings), stops, object and listener movement (when they moved), `set_state` / `set_global_parameter` changes, and music plays, state changes, stingers and layer parameters, each on its output frame; plus the states in force when recording started and the text of every graph and music involved. Recording runs on the main thread, never in the audio callback.
+
+`render_capture(capture, options)` replays it offline: events land on their exact frame, voices get fixed seeds in start order and render in 512-frame callbacks, so the same capture gives the same samples and `hash` every time (a one-graph capture renders exactly what `render_voice()` renders). Options: `tail` (seconds after the last event, default 2), `rate`, `max_frames`, `graphs` (`{path: .wavegraph text}`: the same gameplay through an edited graph), `from_files` (load the project's current files instead of the captured documents), `only` (some graphs' voices). The global states are put back afterwards. Emitters get the voice mixer's attenuation, pan and `_wg_*` inputs; the replay is the WaveGraph part of the mix, before Godot's buses. WaveGraph Studio records over Live Link, replays captures A/B against your edits, and `wgtool replay` checks a pinned hash in scripts. Test: `demo/tests/step49_capture.gd`.
+
 ## Building the bridge
 
 You need the runtime SDK: `include/wavegraph/wg.h` (in this repo) and the runtime binary for your platform. The bridge never links the runtime; it loads `wavegraph_runtime` from the folder it was loaded from (exported games: next to the executable; the `.gdextension` lists it as a dependency so exports copy it).

@@ -3,6 +3,7 @@
 
 #include "wave_graph_states.h"
 
+#include "live_link.h"
 #include "wave_graph.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -99,6 +100,12 @@ bool WaveGraphStates::set_state(const String &p_group, const String &p_state) {
 	int32_t changed = 0;
 	const int32_t r = wgapi.wg_state_set(wgb::rt(), p_group.utf8().get_data(), p_state.utf8().get_data(), &changed);
 	ERR_FAIL_COND_V_MSG(r != WG_OK, false, String("WaveGraph: \"") + p_group + String("\" / \"") + p_state + String("\" isn't a valid state (identifiers only, at most 64 groups of 32 states)."));
+	if (changed && live_link::recording()) {
+		Dictionary f;
+		f["group"] = p_group;
+		f["value"] = p_state;
+		live_link::record_event("state", f);
+	}
 	poll();
 	return changed != 0;
 }
@@ -112,6 +119,12 @@ String WaveGraphStates::get_state(const String &p_group) const {
 void WaveGraphStates::set_global_parameter(const String &p_name, double p_value) {
 	const int32_t r = wgapi.wg_global_param_set(wgb::rt(), p_name.utf8().get_data(), p_value);
 	ERR_FAIL_COND_MSG(r != WG_OK, String("WaveGraph: \"") + p_name + String("\" isn't a valid global parameter (an identifier and a finite value; at most 128 parameters)."));
+	if (live_link::recording()) {
+		Dictionary f;
+		f["name"] = p_name;
+		f["value"] = p_value;
+		live_link::record_event("global", f);
+	}
 	poll();
 }
 

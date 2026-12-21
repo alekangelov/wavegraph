@@ -166,6 +166,12 @@ public:
 	static Error live_record_start(int32_t p_max_events = 8192);
 	static Dictionary live_record_stop();
 	static bool live_is_recording();
+	// Replays a capture (live_record_stop, or a .wgcap.json from Studio) offline,
+	// bit for bit: {ok, samples: PackedVector2Array, frames, rate, hash, voices,
+	// musics, events, applied, warnings, summary}. Options: tail, rate,
+	// max_frames, graphs {path: text}, from_files, only [paths]. Guide: README
+	// "Captures".
+	static Dictionary render_capture(const Dictionary &p_capture, const Dictionary &p_options = Dictionary());
 	static int32_t get_live_link_port();
 	// Global states and parameters (WaveGraphStates; wave_graph_states.cpp).
 	static bool set_state(const String &p_group, const String &p_state);

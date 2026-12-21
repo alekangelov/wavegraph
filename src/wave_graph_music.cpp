@@ -4,15 +4,43 @@
 #include "wave_graph_music.h"
 
 #include "audit.h"
+#include "live_link.h"
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 
 using namespace godot;
 using wgb::args;
+
+// ---------------------------------------------------------------------------
+// Captures (README "Captures"): music commands, main thread only.
+
+namespace {
+
+void record_music(const char *p_kind, const String &p_music, const String &p_input, const Variant &p_value) {
+	if (!live_link::recording() || p_music.is_empty()) {
+		return;
+	}
+	OS *os = OS::get_singleton();
+	if (!os || os->get_thread_caller_id() != os->get_main_thread_id()) {
+		return;
+	}
+	Dictionary f;
+	f["music"] = p_music;
+	if (!p_input.is_empty()) {
+		f["input"] = p_input;
+	}
+	if (p_value.get_type() != Variant::NIL) {
+		f["value"] = p_value;
+	}
+	live_link::record_event(p_kind, f);
+}
+
+} // namespace
 
 // ---------------------------------------------------------------------------
 // Playback
@@ -41,6 +69,7 @@ void WaveGraphMusicPlayback::_bind_methods() {
 }
 
 void WaveGraphMusicPlayback::set_state(const String &p_state) {
+	record_music("music_state", stream.is_valid() ? stream->get_path() : String(), String(), p_state);
 	call_runtime("set_state", args(p_state));
 }
 
@@ -49,6 +78,7 @@ String WaveGraphMusicPlayback::get_state() const {
 }
 
 void WaveGraphMusicPlayback::play_stinger(const String &p_stinger) {
+	record_music("stinger", stream.is_valid() ? stream->get_path() : String(), String(), p_stinger);
 	call_runtime("play_stinger", args(p_stinger));
 }
 
@@ -58,12 +88,14 @@ Dictionary WaveGraphMusicPlayback::get_position() const {
 
 void WaveGraphMusicPlayback::_start(double p_from_pos) {
 	if (voice) {
+		record_music("music_play", stream.is_valid() ? stream->get_path() : String(), String(), Variant());
 		wgapi.wg_music_voice_start(voice);
 	}
 }
 
 void WaveGraphMusicPlayback::_stop() {
 	if (voice) {
+		record_music("music_stop", stream.is_valid() ? stream->get_path() : String(), String(), Variant());
 		wgapi.wg_music_voice_stop(voice);
 	}
 }
@@ -94,6 +126,7 @@ int32_t WaveGraphMusicPlayback::_mix(AudioFrame *p_buffer, float p_rate_scale, i
 
 void WaveGraphMusicPlayback::_set_parameter(const StringName &p_name, const Variant &p_value) {
 	if (voice) {
+		record_music("music_param", stream.is_valid() ? stream->get_path() : String(), String(p_name), double(p_value));
 		call_runtime("set_parameter", args(String(p_name), double(p_value)));
 	}
 }
@@ -206,10 +239,19 @@ Error WaveGraphMusic::from_text(const String &p_text) { return wgb::to_error(int
 void WaveGraphMusic::set_document(const String &p_text) { call_runtime("set_document", args(p_text)); }
 String WaveGraphMusic::get_document() const { return to_text(); }
 
-void WaveGraphMusic::set_state(const String &p_state) { call_runtime("set_state", args(p_state)); }
+void WaveGraphMusic::set_state(const String &p_state) {
+	record_music("music_state", get_path(), String(), p_state);
+	call_runtime("set_state", args(p_state));
+}
 String WaveGraphMusic::get_state() const { return call_runtime("get_state"); }
-void WaveGraphMusic::play_stinger(const String &p_stinger) { call_runtime("play_stinger", args(p_stinger)); }
-void WaveGraphMusic::set_parameter(const String &p_name, double p_value) { call_runtime("set_parameter", args(p_name, p_value)); }
+void WaveGraphMusic::play_stinger(const String &p_stinger) {
+	record_music("stinger", get_path(), String(), p_stinger);
+	call_runtime("play_stinger", args(p_stinger));
+}
+void WaveGraphMusic::set_parameter(const String &p_name, double p_value) {
+	record_music("music_param", get_path(), p_name, p_value);
+	call_runtime("set_parameter", args(p_name, p_value));
+}
 double WaveGraphMusic::get_parameter(const String &p_name) const { return call_runtime("get_parameter", args(p_name)); }
 Dictionary WaveGraphMusic::get_position() const { return call_runtime("get_position"); }
 

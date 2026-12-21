@@ -3,8 +3,10 @@
 
 #include "live_link.h"
 
+#include "runtime_api.h"
 #include "wave_graph.h"
 
+#include <godot_cpp/classes/audio_server.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/engine_debugger.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -12,8 +14,11 @@
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/time.hpp>
+#include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
 
+#include <algorithm>
 #include <map>
 #include <mutex>
 #include <set>
@@ -34,9 +39,25 @@ struct Event {
 	const char *kind = "";
 	String input;
 	Variant value;
+	Dictionary fields; // record_event(): voice, object, position, music, ...
 };
 
 std::mutex g_mutex;
+// Captures (README "Captures"): what was in force when recording started,
+// and the last recorded position of each object and of the listener (a
+// transform is recorded only when it moved).
+// (Godot values live behind a pointer: no Godot type may be built while the
+// library loads.)
+double g_rate = 48000.0;
+struct CaptureStart {
+	Dictionary states; // group -> state
+	Dictionary globals; // name -> value
+	String states_file;
+};
+CaptureStart *g_capture_start = nullptr;
+std::map<uint64_t, Vector3> g_last_position;
+Vector3 g_last_listener[4];
+bool g_has_listener = false;
 std::vector<Event> g_events; // ring buffer, sized at start
 size_t g_head = 0; // next write
 size_t g_count = 0;
@@ -116,6 +137,9 @@ void shutdown() {
 	g_events.clear();
 	g_events.shrink_to_fit();
 	g_last_value.clear();
+	g_last_position.clear();
+	delete g_capture_start;
+	g_capture_start = nullptr;
 }
 
 bool start(int32_t p_max_events) {
@@ -128,9 +152,116 @@ bool start(int32_t p_max_events) {
 	g_count = 0;
 	g_dropped = 0;
 	g_last_value.clear();
+	g_last_position.clear();
+	g_has_listener = false;
+	delete g_capture_start;
+	g_capture_start = new CaptureStart();
+	AudioServer *as = AudioServer::get_singleton();
+	g_rate = as ? double(as->get_mix_rate()) : 48000.0;
+	if (wgb::runtime_loaded()) {
+		// The global states in force now: a replay starts from them.
+		wgb::Text file, snap;
+		wgapi.wg_states_save(wgb::rt(), file.get());
+		g_capture_start->states_file = file.string();
+		wgapi.wg_states_snapshot(wgb::rt(), snap.get());
+		const Variant v = wgb::decode(snap.c_str());
+		if (v.get_type() == Variant::DICTIONARY) {
+			const Dictionary d = v;
+			const Dictionary groups = d.get("groups", Dictionary());
+			const Array gk = groups.keys();
+			for (int64_t i = 0; i < gk.size(); i++) {
+				const String s = Dictionary(groups[gk[i]]).get("state", "");
+				if (!s.is_empty()) {
+					g_capture_start->states[gk[i]] = s;
+				}
+			}
+			const Dictionary params = d.get("parameters", Dictionary());
+			const Array pk = params.keys();
+			for (int64_t i = 0; i < pk.size(); i++) {
+				g_capture_start->globals[pk[i]] = Dictionary(params[pk[i]]).get("value", 0.0);
+			}
+		}
+	}
 	g_start_usec = Time::get_singleton()->get_ticks_usec();
 	g_start_unix = Time::get_singleton()->get_unix_time_from_system();
 	g_recording.store(true);
+	return true;
+}
+
+namespace {
+
+// With g_mutex held: the next ring slot (the oldest event when full).
+Event &push_event(uint64_t p_now) {
+	if (g_count == g_events.size()) {
+		g_dropped++; // the oldest event is overwritten
+	}
+	Event &e = g_events[g_head];
+	e = Event();
+	e.usec = p_now;
+	g_head = (g_head + 1) % g_events.size();
+	g_count = std::min(g_count + 1, g_events.size());
+	return e;
+}
+
+} // namespace
+
+void record_event(const char *p_kind, const Dictionary &p_fields) {
+	if (!recording()) {
+		return;
+	}
+	const uint64_t now = Time::get_singleton()->get_ticks_usec();
+	std::lock_guard<std::mutex> lock(g_mutex);
+	if (g_events.empty()) {
+		return;
+	}
+	if (String(p_kind) == String("set")) {
+		// One write reaching several voices, or the same value again.
+		const String key = String(p_fields.get("graph", "")) + String("\n") + String(p_fields.get("voice", "")) + String("\n") + String(p_fields.get("input", ""));
+		const Variant value = p_fields.get("value", Variant());
+		auto it = g_last_value.find(key);
+		if (it != g_last_value.end() && it->second == value) {
+			return;
+		}
+		g_last_value[key] = value;
+	}
+	Event &e = push_event(now);
+	e.kind = p_kind;
+	e.graph = p_fields.get("graph", "");
+	e.fields = p_fields.duplicate();
+}
+
+bool record_moved(uint64_t p_object, const Vector3 &p_position) {
+	if (!recording()) {
+		return false;
+	}
+	std::lock_guard<std::mutex> lock(g_mutex);
+	auto it = g_last_position.find(p_object);
+	if (it != g_last_position.end() && it->second.distance_squared_to(p_position) < 1e-6f) {
+		return false;
+	}
+	g_last_position[p_object] = p_position;
+	return true;
+}
+
+bool record_listener_moved(const Vector3 &p_position, const Vector3 &p_right, const Vector3 &p_up, const Vector3 &p_back) {
+	if (!recording()) {
+		return false;
+	}
+	std::lock_guard<std::mutex> lock(g_mutex);
+	const Vector3 now[4] = { p_position, p_right, p_up, p_back };
+	if (g_has_listener) {
+		bool same = true;
+		for (int i = 0; i < 4; i++) {
+			same = same && g_last_listener[i].distance_squared_to(now[i]) < 1e-6f;
+		}
+		if (same) {
+			return false;
+		}
+	}
+	for (int i = 0; i < 4; i++) {
+		g_last_listener[i] = now[i];
+	}
+	g_has_listener = true;
 	return true;
 }
 
@@ -143,7 +274,7 @@ void record(const String &p_graph, const char *p_kind, const String &p_input, co
 	if (g_events.empty()) {
 		return;
 	}
-	const String key = p_graph + String("\n") + p_input;
+	const String key = p_graph + String("\n\n") + p_input;
 	const bool is_set = String(p_kind) == String("set");
 	if (is_set) {
 		auto it = g_last_value.find(key);
@@ -157,41 +288,79 @@ void record(const String &p_graph, const char *p_kind, const String &p_input, co
 			return;
 		}
 	}
-	if (g_count == g_events.size()) {
-		g_dropped++; // the oldest event is overwritten
-	}
-	Event &e = g_events[g_head];
-	e.usec = now;
+	Event &e = push_event(now);
 	e.graph = p_graph;
 	e.kind = p_kind;
 	e.input = p_input;
 	e.value = p_value;
-	g_head = (g_head + 1) % g_events.size();
-	g_count = std::min(g_count + 1, g_events.size());
 }
 
 Dictionary stop() {
 	g_recording.store(false);
 	std::lock_guard<std::mutex> lock(g_mutex);
 	Dictionary d;
-	d["version"] = 1;
+	d["format"] = "wavegraph_capture";
+	d["version"] = 2;
 	d["started_unix"] = g_start_unix;
+	d["rate"] = g_rate;
 	const uint64_t now = Time::get_singleton()->get_ticks_usec();
 	d["duration"] = double(now - g_start_usec) * 1e-6;
 	Array events;
+	std::set<String> graphs, musics;
 	const size_t n = g_events.size();
 	for (size_t k = 0; k < g_count; k++) {
 		const Event &e = g_events[(g_head + n - g_count + k) % n];
-		Dictionary ev;
-		ev["t"] = double(e.usec - g_start_usec) * 1e-6;
-		ev["graph"] = e.graph;
+		Dictionary ev = e.fields.is_empty() ? Dictionary() : e.fields.duplicate();
+		const double t = double(e.usec - g_start_usec) * 1e-6;
+		ev["t"] = t;
+		ev["frame"] = int64_t(Math::round(t * g_rate));
 		ev["kind"] = e.kind;
-		ev["input"] = e.input;
-		ev["value"] = e.value;
+		if (e.fields.is_empty()) {
+			ev["graph"] = e.graph;
+			ev["input"] = e.input;
+			ev["value"] = e.value;
+		}
+		const String graph = ev.get("graph", "");
+		if (!graph.is_empty()) {
+			graphs.insert(graph);
+		}
+		const String music = ev.get("music", "");
+		if (!music.is_empty()) {
+			musics.insert(music);
+		}
 		events.push_back(ev);
 	}
 	d["events"] = events;
 	d["dropped"] = int64_t(g_dropped);
+	if (g_capture_start) {
+		d["states"] = g_capture_start->states;
+		d["globals"] = g_capture_start->globals;
+		if (!g_capture_start->states_file.is_empty()) {
+			d["states_file"] = g_capture_start->states_file;
+		}
+		delete g_capture_start;
+		g_capture_start = nullptr;
+	}
+	// The documents as the game had them (a Live Link patch wins over the file).
+	Dictionary graph_texts, music_texts;
+	for (const String &p : graphs) {
+		String text;
+		if (!patched_text(p, text)) {
+			text = FileAccess::get_file_as_string(p);
+		}
+		if (!text.is_empty()) {
+			graph_texts[p] = text;
+		}
+	}
+	for (const String &p : musics) {
+		const String text = FileAccess::get_file_as_string(p);
+		if (!text.is_empty()) {
+			music_texts[p] = text;
+		}
+	}
+	d["graphs"] = graph_texts;
+	d["musics"] = music_texts;
+	g_last_position.clear();
 	g_events.clear();
 	g_events.shrink_to_fit();
 	g_count = 0;
@@ -425,4 +594,43 @@ Dictionary WaveGraph::live_record_stop() {
 
 bool WaveGraph::live_is_recording() {
 	return live_link::recording();
+}
+
+Dictionary WaveGraph::render_capture(const Dictionary &p_capture, const Dictionary &p_options) {
+	Dictionary r;
+	ERR_FAIL_COND_V_MSG(!wgb::runtime_loaded(), r, "WaveGraph.render_capture: the runtime isn't loaded.");
+	// The render's length: the last event (or the duration) plus the tail.
+	const double rate = double(p_options.get("rate", p_capture.get("rate", 48000.0)));
+	const double capture_rate = double(p_capture.get("rate", rate));
+	double last = double(p_capture.get("duration", 0.0));
+	const Array events = p_capture.get("events", Array());
+	for (int64_t i = 0; i < events.size(); i++) {
+		const Dictionary e = events[i];
+		last = std::max(last, e.has("frame") ? double(e["frame"]) / capture_rate : double(e.get("t", 0.0)));
+	}
+	int64_t frames = int64_t(Math::ceil((last + double(p_options.get("tail", 2.0))) * rate)) + 1;
+	if (p_options.has("max_frames")) {
+		frames = int64_t(p_options["max_frames"]);
+	}
+	ERR_FAIL_COND_V_MSG(frames <= 0 || frames > int64_t(rate * 3600.0), r, "WaveGraph.render_capture: the capture is empty or longer than an hour.");
+	std::vector<float> out(size_t(frames) * 2);
+	const CharString capture = JSON::stringify(p_capture, "", true, true).utf8();
+	const CharString options = JSON::stringify(p_options, "", true, true).utf8();
+	wgb::Text info;
+	const int64_t got = wgapi.wg_capture_render(wgb::rt(), capture.get_data(), options.get_data(), frames, out.data(), info.get());
+	const Variant v = wgb::decode(info.c_str());
+	if (v.get_type() == Variant::DICTIONARY) {
+		r = v;
+	}
+	r["ok"] = got >= 0;
+	PackedVector2Array samples;
+	if (got > 0) {
+		samples.resize(got);
+		Vector2 *w = samples.ptrw();
+		for (int64_t i = 0; i < got; i++) {
+			w[i] = Vector2(out[size_t(i) * 2], out[size_t(i) * 2 + 1]);
+		}
+	}
+	r["samples"] = samples;
+	return r;
 }

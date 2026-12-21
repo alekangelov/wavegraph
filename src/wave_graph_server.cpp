@@ -32,6 +32,22 @@ using namespace godot;
 
 namespace {
 
+// post() applies its parameters before the voice exists for a capture; it
+// records them with the post instead.
+bool g_recording_post = false;
+
+Array vec3_array(const Vector3 &p_v) {
+	Array a;
+	a.push_back(double(p_v.x));
+	a.push_back(double(p_v.y));
+	a.push_back(double(p_v.z));
+	return a;
+}
+
+} // namespace
+
+namespace {
+
 constexpr int32_t MIXER_CAPACITY = 4096;
 constexpr int32_t MIXER_MAX_FRAMES = 1024;
 constexpr size_t TRACE_HISTORY = 2048;
@@ -459,10 +475,75 @@ void WaveGraphServer::_apply_param(Emission &r_em, const String &p_name, const V
 	if (i < 0) {
 		return;
 	}
-	if (live_link::recording()) {
-		live_link::record(r_em.path, wgapi.wg_voice_input_type(r_em.voice, i) == WG_INPUT_TRIGGER ? "fire" : "set", p_name, p_value);
+	if (live_link::recording() && !g_recording_post) {
+		Dictionary f;
+		f["graph"] = r_em.path;
+		f["voice"] = r_em.handle;
+		f["input"] = p_name;
+		f["value"] = p_value;
+		live_link::record_event(wgapi.wg_voice_input_type(r_em.voice, i) == WG_INPUT_TRIGGER ? "fire" : "set", f);
 	}
 	wgapi.wg_voice_set_input(r_em.voice, i, to_input_value(r_em.voice, i, p_value));
+}
+
+// --- Captures (README "Captures"): posts, transforms and the listener -------------
+
+void WaveGraphServer::_record_transform(const ObjectRec &p_obj) {
+	Dictionary f;
+	f["object"] = int64_t(p_obj.id);
+	f["position"] = vec3_array(p_obj.position);
+	live_link::record_event("transform", f);
+}
+
+void WaveGraphServer::_record_listener() {
+	const wg_listener &l = listener_3d;
+	const Vector3 pos(l.position[0], l.position[1], l.position[2]);
+	const Vector3 right(l.right[0], l.right[1], l.right[2]);
+	const Vector3 up(l.up[0], l.up[1], l.up[2]);
+	const Vector3 back(l.back[0], l.back[1], l.back[2]);
+	if (!live_link::record_listener_moved(pos, right, up, back)) {
+		return;
+	}
+	Dictionary f;
+	f["position"] = vec3_array(pos);
+	f["right"] = vec3_array(right);
+	f["up"] = vec3_array(up);
+	f["back"] = vec3_array(back);
+	live_link::record_event("listener", f);
+}
+
+void WaveGraphServer::_record_post(const Emission &p_em, const ObjectRec *p_obj, const Dictionary &p_params) {
+	_record_listener();
+	Dictionary params = p_obj ? p_obj->params.duplicate() : Dictionary();
+	const Array keys = p_params.keys();
+	for (int64_t i = 0; i < keys.size(); i++) {
+		params[keys[i]] = p_params[keys[i]];
+	}
+	const bool spatial = p_obj && p_obj->kind != KIND_NONE;
+	if (spatial) {
+		live_link::record_moved(p_obj->id, p_obj->position);
+		_record_transform(*p_obj);
+	}
+	const Settings &s = p_obj ? p_obj->settings : defaults_3d;
+	Dictionary settings;
+	settings["attenuation"] = s.attenuation;
+	settings["unit_size"] = s.unit_size;
+	settings["max_distance"] = s.max_distance;
+	settings["exponent"] = s.exponent;
+	settings["max_gain"] = s.max_gain;
+	settings["panning"] = s.panning;
+	settings["volume"] = s.volume;
+	Dictionary f;
+	f["graph"] = p_em.path;
+	f["voice"] = p_em.handle;
+	if (spatial) {
+		f["object"] = int64_t(p_obj->id);
+	}
+	if (!params.is_empty()) {
+		f["params"] = params;
+	}
+	f["settings"] = settings;
+	live_link::record_event("post", f);
 }
 
 int64_t WaveGraphServer::post(const Variant &p_graph, Node *p_node, const Dictionary &p_params, const String &p_bus) {
@@ -478,9 +559,6 @@ int64_t WaveGraphServer::post(const Variant &p_graph, Node *p_node, const Dictio
 		wgapi.wg_graph_set_path(graph->get_handle(), p.get_data());
 	}
 	live_link::ensure_registered();
-	if (live_link::recording()) {
-		live_link::record(path, "play", String(), Variant());
-	}
 	int32_t bus_index = 0;
 	BusOut *out = _bus_out(_bus_for(graph, p_bus), bus_index);
 	ERR_FAIL_NULL_V(out, 0);
@@ -495,7 +573,9 @@ int64_t WaveGraphServer::post(const Variant &p_graph, Node *p_node, const Dictio
 	em.voice = voice;
 	em.graph = graph;
 	em.path = path;
-	// Object parameters first, then this post's own.
+	// Object parameters first, then this post's own. A capture records them
+	// with the post (below), not as separate writes.
+	g_recording_post = true;
 	if (obj) {
 		const Array keys = obj->params.keys();
 		for (int64_t i = 0; i < keys.size(); i++) {
@@ -506,6 +586,7 @@ int64_t WaveGraphServer::post(const Variant &p_graph, Node *p_node, const Dictio
 	for (int64_t i = 0; i < keys.size(); i++) {
 		_apply_param(em, keys[i], p_params[keys[i]]);
 	}
+	g_recording_post = false;
 	if (obj) {
 		_read_object(*obj, p_node, 0.0f);
 	}
@@ -530,6 +611,9 @@ int64_t WaveGraphServer::post(const Variant &p_graph, Node *p_node, const Dictio
 		trace_owner[{ path, em.trace_id }] = obj->label;
 	}
 	posted++;
+	if (live_link::recording()) {
+		_record_post(em, obj, p_params);
+	}
 	const int64_t h = em.handle;
 	emissions.emplace(h, std::move(em));
 	return h;
@@ -540,6 +624,13 @@ void WaveGraphServer::_stop_emission(Emission &r_em, double p_fade) {
 		return;
 	}
 	r_em.stopping = true;
+	if (live_link::recording()) {
+		Dictionary f;
+		f["graph"] = r_em.path;
+		f["voice"] = r_em.handle;
+		f["value"] = p_fade;
+		live_link::record_event("stop", f);
+	}
 	wgapi.wg_voice_mixer_stop(buses[size_t(r_em.bus)]->mixer, r_em.slot, p_fade);
 }
 
@@ -638,7 +729,12 @@ bool WaveGraphServer::fire(const Variant &p_target, const String &p_trigger) {
 			continue;
 		}
 		if (live_link::recording()) {
-			live_link::record(it->second.path, "fire", p_trigger, true);
+			Dictionary f;
+			f["graph"] = it->second.path;
+			f["voice"] = it->second.handle;
+			f["input"] = p_trigger;
+			f["value"] = true;
+			live_link::record_event("fire", f);
 		}
 		wgapi.wg_voice_fire(it->second.voice, i);
 		any = true;
@@ -823,6 +919,9 @@ void WaveGraphServer::update(double p_delta) {
 		return;
 	}
 	_read_listeners(true);
+	if (live_link::recording()) {
+		_record_listener();
+	}
 	for (std::unique_ptr<BusOut> &b : buses) {
 		b->batch.clear();
 		b->batch_2d.clear();
@@ -839,6 +938,9 @@ void WaveGraphServer::update(double p_delta) {
 				continue;
 			}
 			_read_object(obj, node, delta);
+			if (live_link::recording() && live_link::record_moved(obj.id, obj.position)) {
+				_record_transform(obj);
+			}
 		}
 		wg_emitter em = {};
 		_fill_emitter(&obj, em);

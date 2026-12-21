@@ -196,6 +196,11 @@ class WaveGraphServer : public Object {
 	void _read_object(ObjectRec &r_obj, Node *p_node, float p_delta);
 	void _fill_emitter(const ObjectRec *p_obj, wg_emitter &r_e) const;
 	void _apply_param(Emission &r_em, const String &p_name, const Variant &p_value);
+	// Captures (live_link): a post with its parameters and settings, object
+	// transforms and the listener.
+	void _record_post(const Emission &p_em, const ObjectRec *p_obj, const Dictionary &p_params);
+	void _record_transform(const ObjectRec &p_obj);
+	void _record_listener();
 	void _collect();
 	void _forget(int64_t p_handle);
 	void _stop_emission(Emission &r_em, double p_fade);

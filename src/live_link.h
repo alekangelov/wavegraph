@@ -8,7 +8,8 @@
 //                                   finish on the old program.
 //   wavegraph:record_start [max]    starts recording parameter writes, fire()
 //                                   calls and plays of every graph.
-//   wavegraph:record_stop []        stops and sends wavegraph:recording [dict].
+//   wavegraph:record_stop []        stops and sends wavegraph:recording [dict]
+//                                   (a capture: README "Captures").
 // Release builds (no DEBUG_ENABLED) never register anything, and outside the
 // editor the static entry points (apply_live_update, live_message,
 // live_record_start) do nothing there and report it. Recording runs
@@ -19,6 +20,7 @@
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/vector3.hpp>
 
 #include <atomic>
 
@@ -35,6 +37,13 @@ inline bool recording() {
 void ensure_registered();
 void shutdown();
 void record(const String &p_graph, const char *p_kind, const String &p_input, const Variant &p_value);
+// Captures (README "Captures"): an event with its own fields (graph, voice,
+// object, input, value, position, music, group, ...). p_kind is a literal.
+void record_event(const char *p_kind, const Dictionary &p_fields);
+// True (and remembered) when an object or the listener moved since its last
+// recorded transform: record a "transform" / "listener" event then.
+bool record_moved(uint64_t p_object, const Vector3 &p_position);
+bool record_listener_moved(const Vector3 &p_position, const Vector3 &p_right, const Vector3 &p_up, const Vector3 &p_back);
 bool start(int32_t p_max_events); // false (and nothing recorded) in release exports
 // stop() reports "dropped": events overwritten because the ring was full.
 Dictionary stop();

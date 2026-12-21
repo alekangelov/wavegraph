@@ -32,4 +32,5 @@ ios.release = "res://addons/wavegraph/bin/libwavegraph.ios.template_release.arm6
 windows.x86_64 = { "res://addons/wavegraph/bin/wavegraph_runtime.dll": "" }
 linux.x86_64 = { "res://addons/wavegraph/bin/libwavegraph_runtime.so": "" }
 macos = { "res://addons/wavegraph/bin/libwavegraph_runtime.dylib": "" }
-android.arm64 = { "res://addons/wavegraph/bin/libwavegraph_runtime.so": "" }
+android.arm64 = { "res://addons/wavegraph/bin/android/arm64-v8a/libwavegraph_runtime.so": "" }
+android.x86_64 = { "res://addons/wavegraph/bin/android/x86_64/libwavegraph_runtime.so": "" }

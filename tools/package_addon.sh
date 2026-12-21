@@ -6,7 +6,12 @@
 #
 # Usage: tools/package_addon.sh <runtime-dir>
 #   <runtime-dir> holds the runtime binaries to ship (any of
-#   wavegraph_runtime.dll, libwavegraph_runtime.so, libwavegraph_runtime.dylib).
+#   wavegraph_runtime.dll, libwavegraph_runtime.so (Linux),
+#   libwavegraph_runtime.dylib, android/arm64-v8a/libwavegraph_runtime.so,
+#   android/x86_64/libwavegraph_runtime.so). A runtime already in the addon's
+#   bin/ (put there by the platform build scripts) is kept.
+#   Web and iOS bridges link the runtime statically (scons ... runtime=static)
+#   and need no runtime file; so does any bridge built that way.
 # Build the bridge first (scons ... target=template_debug and template_release).
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,19 +24,31 @@ mkdir -p "$OUT/addons"
 cp -r "$ADDON" "$OUT/addons/"
 rm -f "$OUT/addons/wavegraph/bin/"*.exp "$OUT/addons/wavegraph/bin/"*.lib "$OUT/addons/wavegraph/bin/"*.pdb
 
-# Every platform with a bridge build needs its runtime beside it.
-copy_runtime() { # <bridge glob> <runtime file>
-	if ls "$OUT/addons/wavegraph/bin/"$1 >/dev/null 2>&1; then
-		if [ ! -f "$RUNTIME/$2" ]; then
-			echo "missing $2 in $RUNTIME (the bridge for it is built)" >&2
+# Every platform with a dynamically linked bridge build needs its runtime
+# beside it (bin/<path>). A bridge linked with runtime=static carries the
+# runtime inside: WG_STATIC_PLATFORMS="android linux ..." names those.
+BIN="$OUT/addons/wavegraph/bin"
+copy_runtime() { # <platform> <bridge glob> <runtime path under bin/ and the runtime dir>
+	if ls "$BIN/"$2 >/dev/null 2>&1; then
+		case " ${WG_STATIC_PLATFORMS:-} " in *" $1 "*) return ;; esac
+		if [ -f "$BIN/$3" ]; then
+			return
+		fi
+		if [ ! -f "$RUNTIME/$3" ]; then
+			echo "missing $3 in $RUNTIME (the $1 bridge is built; set WG_STATIC_PLATFORMS=$1 if it links the runtime statically)" >&2
 			exit 1
 		fi
-		cp "$RUNTIME/$2" "$OUT/addons/wavegraph/bin/"
+		mkdir -p "$(dirname "$BIN/$3")"
+		cp "$RUNTIME/$3" "$BIN/$3"
 	fi
 }
-copy_runtime "libwavegraph.windows.*.dll" wavegraph_runtime.dll
-copy_runtime "libwavegraph.linux.*.so" libwavegraph_runtime.so
-copy_runtime "libwavegraph.macos.*.framework" libwavegraph_runtime.dylib
+copy_runtime windows "libwavegraph.windows.*.dll" wavegraph_runtime.dll
+copy_runtime linux "libwavegraph.linux.*.so" libwavegraph_runtime.so
+copy_runtime macos "libwavegraph.macos.*.framework" libwavegraph_runtime.dylib
+copy_runtime android "libwavegraph.android.*.arm64.so" android/arm64-v8a/libwavegraph_runtime.so
+copy_runtime android "libwavegraph.android.*.x86_64.so" android/x86_64/libwavegraph_runtime.so
+# Web (*.wasm) and iOS (*.dylib) bridges always link the runtime statically.
+rm -f "$BIN/"*.a
 
 if ! ls "$OUT/addons/wavegraph/bin/"libwavegraph.* >/dev/null 2>&1; then
 	echo "no bridge library in $ADDON/bin: build it with scons first" >&2

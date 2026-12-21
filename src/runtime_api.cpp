@@ -6,11 +6,16 @@
 #include "host.h"
 
 #include <godot_cpp/classes/audio_server.hpp>
+#include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/core/error_macros.hpp>
+#include <godot_cpp/variant/callable_method_pointer.hpp>
 
 #include <vector>
 
-#ifdef _WIN32
+#if defined(WG_RUNTIME_STATIC)
+// Linked into this library (runtime=static): nothing to load.
+#elif defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -30,8 +35,19 @@ namespace wgb {
 
 namespace {
 
-void *library = nullptr;
 wg_runtime *runtime = nullptr;
+
+#if defined(WG_RUNTIME_STATIC)
+// Every function of wavegraph/wg.h, straight from the linked runtime.
+bool resolve_runtime(String &r_error) {
+	(void)r_error;
+#define WGB_LINK(m_ret, m_name, m_args) wgapi.m_name = &::m_name;
+	WG_API_FUNCTIONS(WGB_LINK)
+#undef WGB_LINK
+	return true;
+}
+#else
+void *library = nullptr;
 
 #if defined(_WIN32)
 const char *RUNTIME_FILE = "wavegraph_runtime.dll";
@@ -98,12 +114,61 @@ void close_library(void *p_library) {
 #endif
 }
 
+bool resolve_runtime(String &r_error);
+#endif // WG_RUNTIME_STATIC
+
+// Runtimes without a streaming thread (Web without threads, docs:
+// platforms.md): streamed clips are read once per frame on the main thread.
+bool pump_hooked = false;
+
+void pump_streams() {
+	if (runtime) {
+		wgapi.wg_stream_pump();
+	}
+}
+
+void hook_stream_pump() {
+	if (pump_hooked || !runtime || wgapi.wg_runtime_threads()) {
+		return;
+	}
+	SceneTree *tree = Object::cast_to<SceneTree>(Engine::get_singleton()->get_main_loop());
+	if (!tree) {
+		return; // not yet: the next runtime call tries again
+	}
+	tree->connect("process_frame", callable_mp_static(&pump_streams));
+	pump_hooked = true;
+}
+
 } // namespace
 
 bool load_runtime(String &r_error) {
 	if (runtime) {
 		return true;
 	}
+	if (!resolve_runtime(r_error)) {
+		return false;
+	}
+	if (wgapi.wg_api_version() != WG_API_VERSION) {
+		r_error = String("WaveGraph: the runtime library has API version ") + String::num_int64(wgapi.wg_api_version()) + String(", this bridge needs ") +
+				String::num_int64(WG_API_VERSION) + String(". Install matching versions of the WaveGraph bridge and runtime.");
+		return false;
+	}
+	// The audio server doesn't exist yet at this point: the rate follows it
+	// later (sync_mix_rate, before anything compiles or plays).
+	const wg_host host = make_host();
+	runtime = wgapi.wg_runtime_create(&host, 48000.0);
+	if (!runtime) {
+		r_error = "WaveGraph: the runtime refused to start (one runtime per process).";
+		return false;
+	}
+	return true;
+}
+
+#if !defined(WG_RUNTIME_STATIC)
+namespace {
+
+// Finds the runtime library next to this one and resolves wavegraph/wg.h.
+bool resolve_runtime(String &r_error) {
 	const std::string folder = own_folder();
 	std::vector<std::string> tries;
 	if (!folder.empty()) {
@@ -157,19 +222,22 @@ bool load_runtime(String &r_error) {
 		wgapi = WgApi();
 		return false;
 	}
-	// The audio server doesn't exist yet at this point: the rate follows it
-	// later (sync_mix_rate, before anything compiles or plays).
-	const wg_host host = make_host();
-	runtime = wgapi.wg_runtime_create(&host, 48000.0);
-	if (!runtime) {
-		r_error = "WaveGraph: the runtime refused to start (one runtime per process).";
-		return false;
-	}
 	return true;
 }
 
+} // namespace
+#endif // !WG_RUNTIME_STATIC
+
 void unload_runtime() {
 	if (runtime) {
+		if (pump_hooked) {
+			SceneTree *tree = Object::cast_to<SceneTree>(Engine::get_singleton()->get_main_loop());
+			const Callable cb = callable_mp_static(&pump_streams);
+			if (tree && tree->is_connected("process_frame", cb)) {
+				tree->disconnect("process_frame", cb);
+			}
+			pump_hooked = false;
+		}
 		wgapi.wg_runtime_destroy(runtime);
 		runtime = nullptr;
 		// The streaming I/O thread runs code from the runtime library: stop it
@@ -189,6 +257,7 @@ wg_runtime *rt() {
 }
 
 void sync_mix_rate() {
+	hook_stream_pump();
 	AudioServer *as = AudioServer::get_singleton();
 	if (runtime && as) {
 		const double rate = as->get_mix_rate();

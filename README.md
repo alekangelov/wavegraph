@@ -75,6 +75,14 @@ cp <runtime>/wavegraph_runtime.dll demo/addons/wavegraph/bin/   # .so / .dylib e
 
 Options: `GODOT_CPP=<path>`, `WG_SDK=<folder holding wavegraph/wg.h>` (default `include/`), `audit=yes` (counts allocations in the bridge's audio callbacks too; pair it with a runtime built with `-DWG_AUDIT=ON`), `testpack=yes` (also builds the test node pack the tests use).
 
+### Other platforms
+
+- **Static runtime** (`runtime=static runtime_dir=<folder>`): links a static runtime library (`wavegraph_runtime.lib` / `libwavegraph_runtime.a`) into the bridge instead of loading it at run time. Web and iOS always build this way; Android, Linux, macOS and Windows can. Nothing ships next to such a bridge. On Windows the static runtime must use the static C runtime, like godot-cpp.
+- **Android** (`platform=android arch=arm64|x86_64`): the runtime for each ABI goes to `demo/addons/wavegraph/bin/android/<abi>/libwavegraph_runtime.so`; the `.gdextension` lists it so the export packs it into the APK.
+- **Web** (`platform=web threads=no`, or `threads=yes`): a side module with the runtime linked in. Export with the extension-enabled (dlink) templates, Extensions Support on, and **Audio → General → Default Playback Type.web** set to **Stream**. A runtime built without threads has no streaming thread; the bridge then reads streamed clips once per frame on the main thread (`wg_stream_pump`).
+- `obj_dir=<folder>` keeps object files of one configuration apart from another's.
+- `tools/package_addon.sh <runtime-dir>` zips the addon with every bridge built and the runtime each dynamically linked one needs.
+
 ## The C API in one page
 
 `include/wavegraph/wg.h` is plain C: opaque handles, fixed-width integers, UTF-8 text, no C++ or exceptions across it. `WG_API_VERSION` must match `wg_api_version()`; structs passed in carry `struct_size`.
@@ -86,7 +94,7 @@ Options: `GODOT_CPP=<path>`, `WG_SDK=<folder holding wavegraph/wg.h>` (default `
 - **Music:** `wg_music_*` (document and runtime state through `wg_music_call`), `wg_music_voice_*`, `wg_music_render`; beat and marker events come from `poll`.
 - **Mixing:** voice registry calls through `wg_runtime_call` (`mix_set_category`, `mix_stats`, ...), `wg_duck_update`, `wg_hdr_update`, `wg_mix_blend_bus_level`.
 - **Captions, audit:** `wg_caption_pop`, `wg_mix_stats_get`, `wg_audit_*`.
-- **Banks, streaming, memory:** `wg_bank_load`, `wg_bank_graph` (a `wg_graph` that plays the bank's program), `wg_memory_stats_get`, `wg_memory_set_budget`, `wg_stream_configure`; a host calls `wg_stream_shutdown()` before the library goes away (the bridge does at extension shutdown).
+- **Banks, streaming, memory:** `wg_bank_load`, `wg_bank_graph` (a `wg_graph` that plays the bank's program), `wg_memory_stats_get`, `wg_memory_set_budget`, `wg_stream_configure`; a host calls `wg_stream_shutdown()` before the library goes away (the bridge does at extension shutdown). A runtime without threads (`wg_runtime_threads()` is 0) needs `wg_stream_pump()` once per frame on the main thread; `wg_platform_string()` names the build.
 - **Node packs:** a GDExtension pack registers a `WaveGraphPack...` singleton whose `get_wavegraph_pack()` returns the address of its `WGPack` (`include/wavegraph/wavegraph_sdk.h`); the bridge hands every such pack to the runtime (`wg_host.list_packs`).
 
 ### Typed JSON

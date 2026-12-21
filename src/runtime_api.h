@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // WaveGraph Godot bridge — the WaveGraph runtime library, loaded at run time.
 //
-// The bridge never links the runtime: it finds wavegraph_runtime next to its
-// own library, checks WG_API_VERSION and resolves every function of
-// wavegraph/wg.h into one table (wgapi). Every Godot class here calls the
-// engine only through that table.
+// By default the bridge never links the runtime: it finds wavegraph_runtime
+// next to its own library, checks WG_API_VERSION and resolves every function
+// of wavegraph/wg.h into one table (wgapi). Built with runtime=static (iOS,
+// Web, consoles) the runtime is linked in and the table points at it
+// directly. Every Godot class here calls the engine only through that table.
 
 #pragma once
 

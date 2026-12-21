@@ -12,6 +12,13 @@
 #   audit=yes   counts allocations in the bridge's audio callbacks too (tests;
 #               needs a runtime built with -DWG_AUDIT=ON)
 #   bin_dir=D   where the library goes (default: demo/addons/wavegraph/bin)
+#   runtime=static  links the runtime in (iOS, Web, consoles) instead of
+#               loading wavegraph_runtime at run time (the default,
+#               runtime=dynamic). Needs a runtime built with
+#               -DWG_RUNTIME_STATIC=ON; runtime_dir=D is the folder holding
+#               its wavegraph_runtime.lib / libwavegraph_runtime.a.
+#   obj_dir=D   object files go to D instead of next to the sources (several
+#               configurations side by side)
 # The library lands in demo/addons/wavegraph/bin/ (the addon) next to the
 # runtime library.
 import os
@@ -35,10 +42,29 @@ env.Append(CPPPATH=[Dir("src").abspath, Dir(wg_sdk).abspath])
 
 if ARGUMENTS.get("audit", "no") == "yes":
     env.Append(CPPDEFINES=["WG_BRIDGE_AUDIT"])
-if env["platform"] in ("linux", "android", "macos", "ios"):
+runtime_mode = ARGUMENTS.get("runtime", "dynamic")
+if runtime_mode == "static":
+    runtime_dir = ARGUMENTS.get("runtime_dir", os.environ.get("WG_RUNTIME_DIR", ""))
+    if not runtime_dir:
+        print("runtime=static needs runtime_dir=<folder with the static wavegraph_runtime library>")
+        Exit(1)
+    env.Append(CPPDEFINES=["WG_RUNTIME_STATIC"])
+    env.Append(LIBPATH=[Dir(runtime_dir).abspath])
+    env.Prepend(LIBS=["wavegraph_runtime"])
+    if env["platform"] in ("linux", "macos", "ios"):
+        env.Append(LIBS=["pthread"])
+elif runtime_mode != "dynamic":
+    print("runtime must be dynamic or static")
+    Exit(1)
+elif env["platform"] in ("linux", "android", "macos", "ios"):
     env.Append(LIBS=["dl"])
 
-sources = Glob("src/*.cpp")
+obj_dir = ARGUMENTS.get("obj_dir", "")
+if obj_dir:
+    VariantDir(obj_dir, "src", duplicate=False)
+    sources = Glob(os.path.join(obj_dir, "*.cpp"))
+else:
+    sources = Glob("src/*.cpp")
 bin_dir = ARGUMENTS.get("bin_dir", "demo/addons/wavegraph/bin")
 
 if env["platform"] == "macos":

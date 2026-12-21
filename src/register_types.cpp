@@ -10,6 +10,7 @@
 #include "runtime_api.h"
 #include "wave_graph.h"
 #include "wave_graph_captions.h"
+#include "wave_graph_dialogue.h"
 #include "wave_graph_mixer.h"
 #include "wave_graph_music.h"
 #include "wave_graph_states.h"
@@ -59,6 +60,8 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	Engine::get_singleton()->register_singleton("WaveGraphMixer", wavegraph_mixer);
 	GDREGISTER_CLASS(WaveGraphCaptions);
 	WaveGraphCaptions::create_singleton();
+	GDREGISTER_CLASS(WaveGraphDialogue);
+	WaveGraphDialogue::create_singleton();
 	// Global states and parameters: the project's definitions load now, so
 	// graphs and music compiled later already see them.
 	GDREGISTER_CLASS(WaveGraphStates);
@@ -113,6 +116,7 @@ static void uninitialize_wavegraph_module(ModuleInitializationLevel p_level) {
 		memdelete(wavegraph_mixer);
 		wavegraph_mixer = nullptr;
 	}
+	WaveGraphDialogue::free_singleton();
 	WaveGraphCaptions::free_singleton();
 	WaveGraphStates::free_singleton();
 	ResourceLoader::get_singleton()->remove_resource_format_loader(wavemusic_loader);

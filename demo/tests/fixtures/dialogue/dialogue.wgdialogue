@@ -1,0 +1,129 @@
+{
+	"captions": true,
+	"chars_per_second": 14.0,
+	"conversations": [
+		{
+			"id": "gate",
+			"nodes": [
+				{
+					"id": "hello",
+					"line": "guard_042",
+					"next": "check"
+				},
+				{
+					"branches": [
+						{
+							"if": [
+								"alert == on"
+							],
+							"next": "alarm"
+						}
+					],
+					"id": "check",
+					"next": "reply"
+				},
+				{
+					"id": "alarm",
+					"line": "guard_044"
+				},
+				{
+					"id": "reply",
+					"line": "player_001"
+				}
+			],
+			"start": "hello"
+		}
+	],
+	"default_language": "en",
+	"fallback": {
+		"fr-CA": [
+			"fr"
+		]
+	},
+	"format": "wgdialogue",
+	"format_version": 1,
+	"languages": [
+		"en",
+		"fr",
+		"de"
+	],
+	"lines": [
+		{
+			"cues": {
+				"en": [
+					{
+						"text": "Halt!",
+						"time": 0.0
+					},
+					{
+						"text": "Who goes there?",
+						"time": 0.5
+					}
+				]
+			},
+			"files": {
+				"de": "res://tests/fixtures/dialogue/de/guard_042.wav",
+				"en": "res://tests/fixtures/dialogue/en/guard_042.wav",
+				"fr": "res://tests/fixtures/dialogue/fr/guard_042.wav"
+			},
+			"id": "guard_042",
+			"notes": "Shouted across the yard.",
+			"speaker": "guard",
+			"tags": [
+				"gate"
+			],
+			"text": {
+				"de": "Halt! Wer da?",
+				"en": "Halt! Who goes there?",
+				"fr": "Halte ! Qui va là ?"
+			}
+		},
+		{
+			"files": {
+				"en": "res://tests/fixtures/dialogue/en/guard_043.wav"
+			},
+			"id": "guard_043",
+			"speaker": "guard",
+			"tags": [
+				"gate"
+			],
+			"text": {
+				"en": "Move along.",
+				"fr": "Circulez."
+			}
+		},
+		{
+			"id": "guard_044",
+			"speaker": "guard",
+			"tags": [
+				"gate",
+				"combat"
+			],
+			"text": {
+				"en": "Intruder! Sound the alarm!"
+			}
+		},
+		{
+			"files": {
+				"en": "res://tests/fixtures/dialogue/en/player_001.wav"
+			},
+			"id": "player_001",
+			"speaker": "player",
+			"text": {
+				"en": "Just a traveller."
+			}
+		}
+	],
+	"placeholder": "murmur",
+	"speakers": [
+		{
+			"id": "guard",
+			"name": "Gate guard"
+		},
+		{
+			"id": "player",
+			"name": "Player"
+		}
+	],
+	"too_long_ratio": 1.25
+}

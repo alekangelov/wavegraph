@@ -76,6 +76,8 @@ public:
 	WaveGraph();
 	~WaveGraph();
 	wg_graph *get_handle() const { return handle; }
+	// Takes over a graph handle the runtime made for this object (dialogue lines).
+	void adopt_runtime_graph(wg_graph *p_handle) { _adopt(p_handle); }
 	// For a wg_graph the runtime hands back (sub-graph loading).
 	static WaveGraph *from_handle(wg_graph *p_handle);
 
@@ -177,6 +179,8 @@ public:
 	static Dictionary get_mix_stats();
 	static void reset_mix_stats();
 	static Dictionary load_bank(const String &p_path);
+	// Dialogue: plays a line by id on a node (WaveGraphDialogue.post).
+	static int64_t post_dialogue(const String &p_id, Object *p_node = nullptr);
 	static Dictionary get_memory_stats();
 	static void reset_memory_stats();
 	static void set_memory_budget(const String &p_category, int64_t p_bytes);

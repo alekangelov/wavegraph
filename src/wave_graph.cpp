@@ -3,6 +3,7 @@
 // to the WaveGraph runtime.
 
 #include "wave_graph.h"
+#include "wave_graph_dialogue.h"
 
 #include "audit.h"
 #include "live_link.h"
@@ -671,6 +672,12 @@ void WaveGraph::reset_mix_stats() {
 	}
 }
 
+int64_t WaveGraph::post_dialogue(const String &p_id, Object *p_node) {
+	WaveGraphDialogue *d = WaveGraphDialogue::get_singleton();
+	ERR_FAIL_NULL_V_MSG(d, 0, "WaveGraph: the runtime isn't loaded.");
+	return d->post(p_id, p_node);
+}
+
 Dictionary WaveGraph::load_bank(const String &p_path) {
 	Dictionary graphs;
 	ERR_FAIL_COND_V_MSG(!wgb::runtime_loaded(), graphs, "WaveGraph: the runtime isn't loaded.");
@@ -883,6 +890,7 @@ void WaveGraph::_bind_methods() {
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_node_packs"), &WaveGraph::get_node_packs);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("reset_mix_stats"), &WaveGraph::reset_mix_stats);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("load_bank", "path"), &WaveGraph::load_bank);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("post_dialogue", "id", "node"), &WaveGraph::post_dialogue, DEFVAL(Variant()));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_memory_stats"), &WaveGraph::get_memory_stats);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("set_state", "group", "state"), &WaveGraph::set_state);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_state", "group"), &WaveGraph::get_state);

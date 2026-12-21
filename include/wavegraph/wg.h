@@ -654,6 +654,175 @@ WG_API int32_t wg_global_param_set(wg_runtime *rt, const char *name, double valu
 WG_API double wg_global_param_get(wg_runtime *rt, const char *name, int32_t *r_result);
 
 /* ------------------------------------------------------------------------ */
+/* Dialogue: line tables, languages and late-bound media (docs: dialogue.md).
+ * These functions are additions to API version 1.
+ *
+ * A dialogue table (.wgdialogue, deterministic JSON) lists voice lines (id,
+ * speaker, text, file, duration, notes, tags, subtitle cues and an optional
+ * lip sync sidecar per language) and conversations (lines with branches on
+ * conditions). wg_dialogue_line_graph() turns a line id into a graph that
+ * plays it in the current language. Per language it tries, in order: media
+ * bound at run time (wg_dialogue_set_media*: DLC, user content, TTS), a
+ * loaded per-language bank (`wgtool bank build --language L`), then the
+ * table's file through the host's clip loader; then the next language of the
+ * fallback chain (the language, its "fallback" list, its base language, the
+ * table's default). When nothing has audio it plays a placeholder as long as
+ * the text takes to read (a soft murmur, or silence), so subtitles and
+ * line-finished timing still work. The graph shows the line's text through a
+ * Caption node (wg_caption_pop), and the info JSON carries the text, subtitle
+ * cues, speaker, the language and source used, the duration and the lip sync
+ * sidecar path. Main thread only. */
+
+typedef struct wg_dialogue wg_dialogue;
+
+WG_API wg_dialogue *wg_dialogue_create(wg_runtime *rt);
+/* Also releases the banks it loaded and the media bound to it (graphs still
+ * playing keep what they use). */
+WG_API void wg_dialogue_release(wg_dialogue *dialogue);
+/* Replaces the table with .wgdialogue text. WG_OK, or WG_ERR_PARSE /
+ * WG_ERR_INVALID with the reason in r_error. */
+WG_API int32_t wg_dialogue_load_text(wg_dialogue *dialogue, const char *text, wg_text *r_error);
+WG_API void wg_dialogue_to_text(const wg_dialogue *dialogue, wg_text *r_text);
+/* "fr", "pt-BR"... ("" = the table's default). WG_ERR_NOT_FOUND when neither
+ * the table nor a loaded bank knows the language (it is set anyway and lines
+ * play down the fallback chain). */
+WG_API int32_t wg_dialogue_set_language(wg_dialogue *dialogue, const char *language);
+WG_API void wg_dialogue_get_language(const wg_dialogue *dialogue, wg_text *r_language);
+/* What a line would play, without loading audio (typed JSON object: id,
+ * speaker, speaker_name, text, text_language, language, source ("media",
+ * "bank", "file", "placeholder" or "none"), file, duration, cues, visemes,
+ * tags). WG_ERR_NOT_FOUND for an unknown id. */
+WG_API int32_t wg_dialogue_resolve(wg_dialogue *dialogue, const char *line_id, wg_text *r_json);
+/* A new graph (release with wg_graph_release; object_user as in
+ * wg_graph_create) that plays the line in the current language, compiled and
+ * ready for wg_voice_create. r_info: the resolve JSON for what it actually
+ * plays (plus "tried": the languages tried). NULL for an unknown id, or when
+ * the table's placeholder is "none" and no language has audio. */
+WG_API wg_graph *wg_dialogue_line_graph(wg_dialogue *dialogue, const char *line_id, void *object_user, wg_text *r_info);
+/* Loads a per-language dialogue bank. WG_OK with {"path", "languages",
+ * "lines"} in r_result, or an error code with the reason. */
+WG_API int32_t wg_dialogue_load_bank(wg_dialogue *dialogue, const char *path, wg_text *r_result);
+/* Unloads the banks holding a language (or loaded from a path; NULL or "":
+ * all). Returns how many were unloaded. */
+WG_API int32_t wg_dialogue_unload_banks(wg_dialogue *dialogue, const char *language_or_path);
+/* Late-bound media: a file the runtime decodes itself (WAV, Ogg Vorbis, MP3,
+ * FLAC; an OS path, not known at build time) or a clip the host made (TTS
+ * output), for one line in one language. It wins over banks and the table.
+ * NULL / "" removes it. WG_ERR_NOT_FOUND when the table has no such line
+ * (it is bound anyway, for a table loaded later). */
+WG_API int32_t wg_dialogue_set_media(wg_dialogue *dialogue, const char *line_id, const char *language, const char *file);
+WG_API int32_t wg_dialogue_set_media_clip(wg_dialogue *dialogue, const char *line_id, const char *language, wg_clip *clip);
+/* Table editing, CSV/TSV, reports, conversations and variables (typed JSON;
+ * methods in docs/dialogue.md). */
+WG_API int32_t wg_dialogue_call(wg_dialogue *dialogue, const char *method, const char *args_json, wg_text *r_result);
+
+/* ------------------------------------------------------------------------ */
+/* Voice mixers: many voices on game objects into one output (docs:
+ * runtime.md "Voice mixers"). These functions are additions to API version 1.
+ *
+ * A voice mixer sums any number of voices into one interleaved stereo buffer
+ * on the audio thread, each with its own gains, so a host plays hundreds of
+ * sounds on game objects through one output stream (one per bus) instead of
+ * one engine player per sound. Once per game frame the host passes the
+ * listener and every voice's emitter (position, velocity, volume,
+ * attenuation) in one batch: the mixer computes distance, direction and
+ * approach speed, sets the voice's spatial inputs (_wg_distance,
+ * _wg_azimuth, _wg_elevation, _wg_approach, _wg_occlusion, _wg_room,
+ * _wg_source, when the graph has them), its attenuation and stereo pan
+ * gains (ramped over the next mix, so moves never click), and the
+ * audibility and distance that virtual voices and stealing use. Voices are
+ * admitted through the voice registry (category limits and stealing) like
+ * any other voice. */
+
+typedef struct wg_voice_mixer wg_voice_mixer;
+
+/* Distance attenuation models (wg_emitter.attenuation). */
+enum {
+	WG_ATTENUATION_NONE = 0,
+	WG_ATTENUATION_INVERSE = 1, /* unit_size / distance (Godot 3D default) */
+	WG_ATTENUATION_INVERSE_SQUARE = 2, /* (unit_size / distance)^2 */
+	WG_ATTENUATION_LOGARITHMIC = 3, /* -20 dB * log10(distance / unit_size) */
+	WG_ATTENUATION_LINEAR = 4, /* (1 - distance / max_distance)^exponent (Godot 2D) */
+};
+
+/* The listener: position and orthonormal basis (right, up, back: Godot's
+ * basis.x, .y, .z; ahead is -back), velocity in units per second. */
+typedef struct wg_listener {
+	float position[3];
+	float right[3];
+	float up[3];
+	float back[3];
+	float velocity[3];
+} wg_listener;
+
+/* One voice's emitter for a frame. */
+typedef struct wg_emitter {
+	int32_t slot; /* from wg_voice_mixer_add (ignored by add) */
+	int32_t spatial; /* 0: no position: both gains = volume, spatial inputs untouched */
+	float position[3];
+	float velocity[3]; /* units per second */
+	float volume; /* linear */
+	float occlusion; /* 0..1, to _wg_occlusion (the graph decides what it does) */
+	int32_t room; /* to _wg_room */
+	int32_t source; /* to _wg_source */
+	int32_t attenuation; /* WG_ATTENUATION_* */
+	float unit_size; /* distance of full volume (INVERSE, INVERSE_SQUARE, LOGARITHMIC) */
+	float max_distance; /* beyond it the voice is silent; 0: no limit (LINEAR needs one) */
+	float exponent; /* LINEAR's curve */
+	float max_gain; /* attenuation ceiling, linear (Godot's max_db 3 dB: 1.413) */
+	float panning; /* 0: centred .. 1: full equal-power pan by azimuth */
+} wg_emitter;
+
+typedef struct wg_voice_mixer_stats {
+	uint32_t struct_size; /* sizeof(wg_voice_mixer_stats), set by the caller */
+	int32_t voices; /* in the mixer (playing or fading out) */
+	int32_t voices_mixed; /* rendered by the last mix */
+	int32_t capacity;
+	uint64_t calls; /* wg_voice_mixer_mix calls */
+	uint64_t frames;
+	uint64_t ns_total; /* time inside wg_voice_mixer_mix, voices included */
+	uint64_t ns_max; /* the slowest call */
+	uint64_t ns_update; /* main thread: time inside wg_voice_mixer_update */
+	uint64_t updates;
+} wg_voice_mixer_stats;
+
+/* Main thread. capacity: voices at once; max_frames: the largest mix call
+ * without splitting (the scratch is allocated here, never while mixing). */
+WG_API wg_voice_mixer *wg_voice_mixer_create(int32_t capacity, int32_t max_frames);
+/* Main thread, once no thread mixes it any more: destroys it and every voice
+ * still in it. */
+WG_API void wg_voice_mixer_destroy(wg_voice_mixer *mixer);
+/* Main thread: sets the voice's spatial inputs and gains from listener and
+ * emitter (either may be NULL: no spatial values), starts it (admission:
+ * the category may steal another voice or refuse this one) and adds it.
+ * Returns its slot (>= 0); the mixer then owns the voice: the host may keep
+ * calling wg_voice_set_input / wg_voice_fire / wg_voice_get_* on it until
+ * wg_voice_mixer_collect reports the slot, and never destroys it itself.
+ * -1: the mixer is full; -2: the category refused the voice. On failure the
+ * caller still owns the voice. */
+WG_API int32_t wg_voice_mixer_add(wg_voice_mixer *mixer, wg_voice *voice, const wg_listener *listener, const wg_emitter *emitter);
+/* Main thread: one frame's update for count voices (wg_emitter.slot). */
+WG_API void wg_voice_mixer_update(wg_voice_mixer *mixer, const wg_listener *listener, const wg_emitter *emitters, int32_t count);
+/* Main thread: fades the voice out over fade_seconds (at least 2 ms) and
+ * stops it. */
+WG_API void wg_voice_mixer_stop(wg_voice_mixer *mixer, int32_t slot, double fade_seconds);
+/* Main thread: destroys the voices that finished (ended, stolen, or
+ * stopped and faded out), writes up to max of their slots and returns how
+ * many it wrote; the rest wait for the next call. A reported slot can be
+ * reused by the next wg_voice_mixer_add. */
+WG_API int32_t wg_voice_mixer_collect(wg_voice_mixer *mixer, int32_t *r_slots, int32_t max);
+/* AUDIO THREAD: renders every voice and sums them, with their gains, into
+ * out (frames interleaved stereo frames, overwritten). Returns frames. */
+WG_API int32_t wg_voice_mixer_mix(wg_voice_mixer *mixer, float *out, int32_t frames, float rate_scale);
+/* Any thread: the gains the slot's voice is moving to (0, 0 for a free slot). */
+WG_API void wg_voice_mixer_gains(const wg_voice_mixer *mixer, int32_t slot, float *r_left, float *r_right);
+WG_API void wg_voice_mixer_stats_get(const wg_voice_mixer *mixer, wg_voice_mixer_stats *r_stats);
+/* The voice's id in its graph's voice trace (wg_graph_call "get_voice_trace"
+ * records' "id"), so a host can say which object a traced voice belongs to.
+ * -1 for none. */
+WG_API int64_t wg_voice_trace_id(const wg_voice *voice);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -796,7 +965,30 @@ WG_API double wg_global_param_get(wg_runtime *rt, const char *name, int32_t *r_r
 	X(double, wg_global_param_get, (wg_runtime *, const char *, int32_t *)) \
 	X(int32_t, wg_voice_get_status, (const wg_voice *, wg_voice_status *)) \
 	X(const char *, wg_voice_state_name, (int32_t)) \
-	X(const char *, wg_voice_reason_name, (int32_t))
+	X(const char *, wg_voice_reason_name, (int32_t)) \
+	X(wg_dialogue *, wg_dialogue_create, (wg_runtime *)) \
+	X(void, wg_dialogue_release, (wg_dialogue *)) \
+	X(int32_t, wg_dialogue_load_text, (wg_dialogue *, const char *, wg_text *)) \
+	X(void, wg_dialogue_to_text, (const wg_dialogue *, wg_text *)) \
+	X(int32_t, wg_dialogue_set_language, (wg_dialogue *, const char *)) \
+	X(void, wg_dialogue_get_language, (const wg_dialogue *, wg_text *)) \
+	X(int32_t, wg_dialogue_resolve, (wg_dialogue *, const char *, wg_text *)) \
+	X(wg_graph *, wg_dialogue_line_graph, (wg_dialogue *, const char *, void *, wg_text *)) \
+	X(int32_t, wg_dialogue_load_bank, (wg_dialogue *, const char *, wg_text *)) \
+	X(int32_t, wg_dialogue_unload_banks, (wg_dialogue *, const char *)) \
+	X(int32_t, wg_dialogue_set_media, (wg_dialogue *, const char *, const char *, const char *)) \
+	X(int32_t, wg_dialogue_set_media_clip, (wg_dialogue *, const char *, const char *, wg_clip *)) \
+	X(int32_t, wg_dialogue_call, (wg_dialogue *, const char *, const char *, wg_text *)) \
+	X(wg_voice_mixer *, wg_voice_mixer_create, (int32_t, int32_t)) \
+	X(void, wg_voice_mixer_destroy, (wg_voice_mixer *)) \
+	X(int32_t, wg_voice_mixer_add, (wg_voice_mixer *, wg_voice *, const wg_listener *, const wg_emitter *)) \
+	X(void, wg_voice_mixer_update, (wg_voice_mixer *, const wg_listener *, const wg_emitter *, int32_t)) \
+	X(void, wg_voice_mixer_stop, (wg_voice_mixer *, int32_t, double)) \
+	X(int32_t, wg_voice_mixer_collect, (wg_voice_mixer *, int32_t *, int32_t)) \
+	X(int32_t, wg_voice_mixer_mix, (wg_voice_mixer *, float *, int32_t, float)) \
+	X(void, wg_voice_mixer_gains, (const wg_voice_mixer *, int32_t, float *, float *)) \
+	X(void, wg_voice_mixer_stats_get, (const wg_voice_mixer *, wg_voice_mixer_stats *)) \
+	X(int64_t, wg_voice_trace_id, (const wg_voice *))
 
 #ifdef __cplusplus
 }

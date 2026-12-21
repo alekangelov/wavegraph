@@ -293,6 +293,33 @@ WG_API int32_t wg_music_voice_mix(wg_music_voice *voice, float *out, int32_t fra
 /* Per-playback state and parameters (typed JSON results). */
 WG_API int32_t wg_music_voice_call(wg_music_voice *voice, const char *method, const char *args_json, wg_text *r_result);
 
+/* Tempo from gameplay (docs: music.md "Tempo from gameplay"). These
+ * functions are additions to API version 1.
+ *
+ * Runs the music clock at bpm (over the segments' authored tempo maps; bpm
+ * <= 0 goes back to them), ramping linearly in BPM over ramp_seconds of
+ * output (0: at once). Main thread; the change starts at the playback's next
+ * mix call and the ramp is sample-exact from there. The beat and bar grid,
+ * transition and stinger sync points, beat/bar/marker events, the shared
+ * clock (Music Clock and Quantize nodes) and MIDI tracks follow the heard
+ * tempo. The pushed tempo is held to 0.25x..4x of the authored tempo.
+ * wg_music_set_tempo sets every playback of the music (playing now, and the
+ * starting tempo of later ones and of wg_music_render); the voice form sets
+ * one playback. Audio clips (WG_MUSIC_TEMPO_*, per music):
+ * CLOCK (default): a clip starts on its beat and plays at its recorded speed
+ *   and pitch; it is not stretched, so a long stem drifts off the moved grid.
+ * RESAMPLE: clips are resampled with the clock (varispeed): they stay on the
+ *   grid and their pitch moves with the tempo (+12% tempo: about +2 semitones).
+ * Offline renders take {"frame": n, "tempo": bpm, "ramp": s} and
+ * {"frame": n, "tempo_mode": "clock" | "resample"} actions. */
+enum {
+	WG_MUSIC_TEMPO_CLOCK = 0,
+	WG_MUSIC_TEMPO_RESAMPLE = 1
+};
+WG_API int32_t wg_music_set_tempo(wg_music *music, double bpm, double ramp_seconds);
+WG_API int32_t wg_music_set_tempo_mode(wg_music *music, int32_t mode);
+WG_API int32_t wg_music_voice_set_tempo(wg_music_voice *voice, double bpm, double ramp_seconds);
+
 /* ------------------------------------------------------------------------ */
 /* The fixed reference graph (phase-0 proof; tests compare graphs to it). */
 
@@ -1784,6 +1811,9 @@ WG_API void wg_accessibility_clear_categories(void);
 	X(double, wg_music_voice_position, (const wg_music_voice *)) \
 	X(int32_t, wg_music_voice_mix, (wg_music_voice *, float *, int32_t, float)) \
 	X(int32_t, wg_music_voice_call, (wg_music_voice *, const char *, const char *, wg_text *)) \
+	X(int32_t, wg_music_set_tempo, (wg_music *, double, double)) \
+	X(int32_t, wg_music_set_tempo_mode, (wg_music *, int32_t)) \
+	X(int32_t, wg_music_voice_set_tempo, (wg_music_voice *, double, double)) \
 	X(wg_reference *, wg_reference_create, (wg_runtime *)) \
 	X(void, wg_reference_release, (wg_reference *)) \
 	X(int32_t, wg_reference_call, (wg_reference *, const char *, const char *, wg_text *)) \

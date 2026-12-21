@@ -42,6 +42,19 @@ void record_music(const char *p_kind, const String &p_music, const String &p_inp
 	live_link::record_event(p_kind, f);
 }
 
+// A runtime tempo push, for captures (core docs/capture.md: music_tempo).
+void record_tempo(const String &p_music, double p_bpm, double p_ramp) {
+	OS *os = OS::get_singleton();
+	if (!os || os->get_thread_caller_id() != os->get_main_thread_id()) {
+		return;
+	}
+	Dictionary f;
+	f["music"] = p_music;
+	f["value"] = p_bpm;
+	f["ramp"] = p_ramp;
+	live_link::record_event("music_tempo", f);
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -68,6 +81,7 @@ void WaveGraphMusicPlayback::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_state"), &WaveGraphMusicPlayback::get_state);
 	ClassDB::bind_method(D_METHOD("play_stinger", "stinger"), &WaveGraphMusicPlayback::play_stinger);
 	ClassDB::bind_method(D_METHOD("get_position"), &WaveGraphMusicPlayback::get_position);
+	ClassDB::bind_method(D_METHOD("set_tempo", "bpm", "ramp_seconds"), &WaveGraphMusicPlayback::set_tempo, DEFVAL(0.0));
 }
 
 void WaveGraphMusicPlayback::set_state(const String &p_state) {
@@ -86,6 +100,13 @@ void WaveGraphMusicPlayback::play_stinger(const String &p_stinger) {
 
 Dictionary WaveGraphMusicPlayback::get_position() const {
 	return call_runtime("get_position");
+}
+
+void WaveGraphMusicPlayback::set_tempo(double p_bpm, double p_ramp_seconds) {
+	if (voice) {
+		record_tempo(stream.is_valid() ? stream->get_path() : String(), p_bpm, p_ramp_seconds);
+		wgapi.wg_music_voice_set_tempo(voice, p_bpm, p_ramp_seconds);
+	}
 }
 
 void WaveGraphMusicPlayback::_start(double p_from_pos) {
@@ -256,6 +277,21 @@ void WaveGraphMusic::set_parameter(const String &p_name, double p_value) {
 }
 double WaveGraphMusic::get_parameter(const String &p_name) const { return call_runtime("get_parameter", args(p_name)); }
 Dictionary WaveGraphMusic::get_position() const { return call_runtime("get_position"); }
+
+void WaveGraphMusic::set_tempo(double p_bpm, double p_ramp_seconds) {
+	ERR_FAIL_NULL(handle);
+	record_tempo(get_path(), p_bpm, p_ramp_seconds);
+	wgapi.wg_music_set_tempo(handle, p_bpm, p_ramp_seconds);
+}
+double WaveGraphMusic::get_tempo() const { return call_runtime("get_tempo"); }
+bool WaveGraphMusic::set_tempo_mode(const String &p_mode) {
+	ERR_FAIL_NULL_V(handle, false);
+	const int32_t mode = p_mode == "clock" ? WG_MUSIC_TEMPO_CLOCK : p_mode == "resample" ? WG_MUSIC_TEMPO_RESAMPLE : -1;
+	ERR_FAIL_COND_V_MSG(mode < 0, false, String("WaveGraphMusic.set_tempo_mode: \"clock\" or \"resample\", not \"") + p_mode + String("\"."));
+	record_music("music_tempo_mode", get_path(), String(), p_mode);
+	return wgapi.wg_music_set_tempo_mode(handle, mode) == WG_OK;
+}
+String WaveGraphMusic::get_tempo_mode() const { return call_runtime("get_tempo_mode"); }
 
 // Beat, bar, marker, state, segment and stinger events of every playback
 // since the last poll, emitted as signals (the event's "type" is the
@@ -460,6 +496,10 @@ void WaveGraphMusic::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_parameter", "name", "value"), &WaveGraphMusic::set_parameter);
 	ClassDB::bind_method(D_METHOD("get_parameter", "name"), &WaveGraphMusic::get_parameter);
 	ClassDB::bind_method(D_METHOD("get_position"), &WaveGraphMusic::get_position);
+	ClassDB::bind_method(D_METHOD("set_tempo", "bpm", "ramp_seconds"), &WaveGraphMusic::set_tempo, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("get_tempo"), &WaveGraphMusic::get_tempo);
+	ClassDB::bind_method(D_METHOD("set_tempo_mode", "mode"), &WaveGraphMusic::set_tempo_mode);
+	ClassDB::bind_method(D_METHOD("get_tempo_mode"), &WaveGraphMusic::get_tempo_mode);
 	ClassDB::bind_method(D_METHOD("poll"), &WaveGraphMusic::poll);
 	ClassDB::bind_method(D_METHOD("render_music", "frames", "actions"), &WaveGraphMusic::render_music, DEFVAL(Array()));
 	ClassDB::bind_static_method("WaveGraphMusic", D_METHOD("get_active_clock"), &WaveGraphMusic::get_active_clock);

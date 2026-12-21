@@ -41,6 +41,8 @@ public:
 	String get_state() const;
 	void play_stinger(const String &p_stinger);
 	Dictionary get_position() const;
+	// Runtime tempo of this playback only (wg_music_voice_set_tempo).
+	void set_tempo(double p_bpm, double p_ramp_seconds = 0.0);
 
 	void _start(double p_from_pos) override;
 	void _stop() override;
@@ -156,6 +158,14 @@ public:
 	double get_parameter(const String &p_name) const;
 	Dictionary get_position() const;
 	Array poll();
+	// Tempo from gameplay (core docs/music.md "Tempo from gameplay"): runs the
+	// music clock at p_bpm (0: the authored tempo maps), ramping over
+	// p_ramp_seconds; every playback, and the start tempo of later ones.
+	void set_tempo(double p_bpm, double p_ramp_seconds = 0.0);
+	double get_tempo() const;
+	// "clock" (clips keep their speed and pitch) or "resample" (clips follow, pitch moves).
+	bool set_tempo_mode(const String &p_mode);
+	String get_tempo_mode() const;
 	// Global states (WaveGraphStates): the state group this music follows (its
 	// states play the music states of the same name) and whether its layer
 	// parameters follow the global parameters of the same name.

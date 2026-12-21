@@ -8,7 +8,11 @@ extends Node
 ## and sets the player's hidden parameters: distance (m), azimuth (degrees, 0
 ## ahead, + right), elevation, approach speed (m/s, + closer), occlusion
 ## (0-1, from rays towards the listener) and the reverb zone it's in
-## (WaveGraphReverbZone3D). Rays and zone lookups are rate-limited.
+## (WaveGraphReverbZone3D). With WaveGraphRooms and WaveGraphPortals in the
+## scene it also sets obstruction (the direct path only), diffraction and
+## the path's length through portals, the listener's room and its early
+## reflections. Rays come from a global per-frame budget
+## (WaveGraphAcoustics), loudest sounds first, and are smoothed.
 ##
 ## A child node rather than a player subclass: it works with players you
 ## already have (and their scripts), in scenes and prefabs, without
@@ -35,6 +39,16 @@ extends Node
 @export var detect_rooms := true
 ## Physics layers searched for zones.
 @export_flags_3d_physics var room_mask := 0xFFFFFFFF
+## Rooms and portals: in another room the sound goes through the
+## WaveGraphPortals between (path length, diffraction); in the same room a
+## blocked direct path is obstruction, not occlusion.
+@export var propagation := true
+## Early reflections off the WaveGraphRoom the sound and the listener share
+## (for the graph's Early Reflections node).
+@export var reflections := true
+## Weight in the global ray budget (WaveGraphAcoustics): 2 asks twice as
+## often as an equally loud sound.
+@export_range(0.0, 10.0) var ray_priority := 1.0
 @export_group("")
 ## Keep measuring while the player is silent (normally skipped to save CPU).
 @export var update_when_idle := false
@@ -49,11 +63,30 @@ var elevation := 0.0
 var approach_speed := 0.0
 var occlusion := 0.0
 var room := 0
+## Rooms and portals: the direct path's obstruction (0-1), the bend around
+## portal edges (0-1 of 180 degrees), the distance the sound travels (the
+## path through portals, else the distance), the listener's room, where the
+## sound seems to come from, the path's points and the reflection taps.
+var obstruction := 0.0
+var diffraction := 0.0
+var path_distance := 0.0
+var listener_room := 0
+var apparent_position := Vector3.ZERO
+var path_points := PackedVector3Array()
+var reflection_taps := 0
+## Checks (rays, rooms, path) done so far.
+var acoustic_checks := 0
 
 var _target_occlusion := 0.0
+var _target_obstruction := 0.0
+var _target_diffraction := 0.0
+var _target_extra := 0.0 # path distance beyond the straight line
+var _extra := 0.0
+var _through_portal := false
 var _ray_timer := 0.0
 var _prev_distance := -1.0
 var _source_id := 0
+var _reflection_slot := 0
 
 const _P_DISTANCE := &"parameters/_wg_distance"
 const _P_AZIMUTH := &"parameters/_wg_azimuth"
@@ -62,6 +95,11 @@ const _P_APPROACH := &"parameters/_wg_approach"
 const _P_OCCLUSION := &"parameters/_wg_occlusion"
 const _P_ROOM := &"parameters/_wg_room"
 const _P_SOURCE := &"parameters/_wg_source"
+const _P_OBSTRUCTION := &"parameters/_wg_obstruction"
+const _P_DIFFRACTION := &"parameters/_wg_diffraction"
+const _P_PATH := &"parameters/_wg_path_distance"
+const _P_LISTENER_ROOM := &"parameters/_wg_listener_room"
+const _P_REFLECTIONS := &"parameters/_wg_reflections"
 
 
 ## Captions follow the node in and out of the tree (reparenting included).
@@ -85,6 +123,10 @@ func _exit_tree() -> void:
 	if _source_id > 0 and Engine.has_singleton("WaveGraphCaptions"):
 		Engine.get_singleton("WaveGraphCaptions").unregister_source(_source_id)
 		_source_id = 0
+	_release_reflections()
+	var server := WaveGraphAcoustics.get_server(null)
+	if server:
+		server.unregister(self)
 
 
 func _physics_process(delta: float) -> void:
@@ -93,6 +135,7 @@ func _physics_process(delta: float) -> void:
 	if not player.playing and not update_when_idle:
 		_prev_distance = -1.0 # no approach speed across a silent gap
 		_ray_timer = 0.0 # and fresh rays when it starts again
+		_release_reflections()
 		return
 	update(delta)
 
@@ -115,16 +158,161 @@ func update(delta := 0.0) -> void:
 			approach_speed = 0.0
 		_prev_distance = distance
 	_ray_timer -= delta
-	if _ray_timer <= 0.0:
-		_ray_timer = 1.0 / maxf(occlusion_rate_hz, 0.1)
-		_target_occlusion = cast_occlusion(source, listener.origin)
-		if detect_rooms:
-			room = find_room(source)
-		if fresh or delta <= 0.0:
-			occlusion = _target_occlusion # a new voice starts with the right value, not a fade
+	var server := WaveGraphAcoustics.get_server(self)
+	if server:
+		server.register(self)
+	if fresh or delta <= 0.0:
+		# A new voice measures at once (the rays come out of the next
+		# frame's budget) and starts with the right values, not a fade.
+		var rays := acoustic_tick(listener)
+		if server:
+			server.charge(rays)
+		occlusion = _target_occlusion
+		obstruction = _target_obstruction
+		diffraction = _target_diffraction
+		_extra = _target_extra
+	elif server == null and _ray_timer <= 0.0:
+		acoustic_tick(listener) # outside a scene tree: no scheduler
 	if delta > 0.0 and not fresh:
-		occlusion = lerpf(occlusion, _target_occlusion, 1.0 - exp(-delta / maxf(occlusion_smoothing, 0.001)))
+		var k := 1.0 - exp(-delta / maxf(occlusion_smoothing, 0.001))
+		occlusion = lerpf(occlusion, _target_occlusion, k)
+		obstruction = lerpf(obstruction, _target_obstruction, k)
+		diffraction = lerpf(diffraction, _target_diffraction, k)
+		_extra = lerpf(_extra, _target_extra, k)
+	path_distance = distance + _extra
+	if _through_portal:
+		# Heard through a portal: it seems to come from the opening.
+		var ap := measure(listener, apparent_position)
+		azimuth = ap.y
+		elevation = ap.z
+	else:
+		apparent_position = source
 	_push()
+
+
+## True when this emitter's checks are due (WaveGraphAcoustics asks).
+func wants_rays() -> bool:
+	return player != null and player.is_inside_tree() and (player.playing or update_when_idle) and _ray_timer <= 0.0
+
+
+## Its place in the ray budget: loudness x ray_priority, growing while it waits.
+func ray_priority_now() -> float:
+	var overdue := maxf(-_ray_timer, 0.0) * maxf(occlusion_rate_hz, 0.1)
+	return maxf(get_caption_loudness(), 0.001) * ray_priority * (1.0 + overdue)
+
+
+## The most rays one check can cast.
+func ray_cost() -> int:
+	if occlusion_mask == 0:
+		return 0
+	return occlusion_rays + (2 if propagation else 0)
+
+
+## One check: rooms, the path through portals, rays and reflections.
+## Returns the rays cast. WaveGraphAcoustics calls it when the budget allows.
+func acoustic_tick(listener_transform: Variant = null) -> int:
+	_ray_timer = 1.0 / maxf(occlusion_rate_hz, 0.1)
+	if player == null or not player.is_inside_tree():
+		return 0
+	acoustic_checks += 1
+	var listener: Transform3D = listener_transform if listener_transform is Transform3D else get_listener_transform()
+	var source := player.global_position
+	var lis := listener.origin
+	var world := player.get_world_3d()
+	var src_node: Node = WaveGraphAcoustics.room_node_at(world, source, room_mask) if detect_rooms else null
+	var lis_node: Node = WaveGraphAcoustics.room_node_at(world, lis, room_mask) if detect_rooms else null
+	room = int(src_node.get("zone")) if src_node else 0
+	listener_room = int(lis_node.get("zone")) if lis_node else 0
+	_target_occlusion = 0.0
+	_target_obstruction = 0.0
+	_target_diffraction = 0.0
+	_target_extra = 0.0
+	_through_portal = false
+	path_points = PackedVector3Array()
+	var rays := 0
+	var blocked := 0.0
+	if occlusion_mask != 0:
+		blocked = cast_occlusion(source, lis)
+		rays += occlusion_rays
+	if not propagation:
+		_target_occlusion = blocked
+	elif room == listener_room:
+		# One room: a blocked direct path is obstruction (the sound still
+		# fills the room); with no rooms at all it stays occlusion.
+		if room != 0:
+			_target_obstruction = blocked
+		else:
+			_target_occlusion = blocked
+	elif blocked > 0.0:
+		var sp := WaveGraphAcoustics.spatial()
+		var server := WaveGraphAcoustics.get_server(self)
+		var portals: Array = server.get_portals(self) if server else []
+		var path: Dictionary = {}
+		if sp and not portals.is_empty():
+			path = sp.solve_propagation(portals, room, source, listener_room, lis, WaveGraphAcoustics.max_portals)
+		if path.get("found", false) and not (path.points as Array).is_empty():
+			var pts: Array = path.points
+			var open := 1.0
+			for i in (path.portals as PackedInt32Array):
+				open *= clampf(float(portals[i].open), 0.0, 1.0)
+			_through_portal = true
+			for q in pts:
+				path_points.append(q)
+			apparent_position = path.virtual_position
+			_target_extra = maxf(float(path.distance) - source.distance_to(lis), 0.0) * blocked
+			_target_diffraction = float(path.diffraction) * blocked
+			# A half-open door muffles like partial occlusion.
+			_target_occlusion = (1.0 - open) * blocked
+			# Obstruction on the legs to and from the openings.
+			# (to the openings' centres: a leg to the tight point at an edge
+			# would graze the wall's jamb).
+			var ids: PackedInt32Array = path.portals
+			var legs := 0.0
+			if occlusion_mask != 0:
+				legs += _ray_blocked(source, portals[ids[0]].center)
+				legs += _ray_blocked(portals[ids[ids.size() - 1]].center, lis)
+				rays += 2
+			_target_obstruction = legs * 0.5 * blocked
+		else:
+			_target_occlusion = blocked # every way in is closed: through the walls
+	_update_reflections(src_node, listener)
+	return rays
+
+
+func _ray_blocked(from: Vector3, to: Vector3) -> float:
+	if from.distance_to(to) < 1e-3:
+		return 0.0
+	var q := PhysicsRayQueryParameters3D.create(from, to, occlusion_mask, _exclude_rids())
+	return 0.0 if player.get_world_3d().direct_space_state.intersect_ray(q).is_empty() else 1.0
+
+
+func _update_reflections(src_node: Node, listener: Transform3D) -> void:
+	var taps := PackedFloat32Array()
+	var sp := WaveGraphAcoustics.spatial()
+	if sp == null:
+		return
+	if reflections and room != 0 and room == listener_room and src_node and src_node.has_method(&"get_acoustic_box") and bool(src_node.get("reflections")):
+		var box: Dictionary = src_node.get_acoustic_box()
+		if not box.is_empty():
+			taps = sp.image_source(box, player.global_position, listener, float(src_node.get("speed_of_sound")))
+	reflection_taps = taps.size() / 5
+	if taps.is_empty():
+		if _reflection_slot > 0:
+			sp.reflections_set(_reflection_slot, taps)
+		return
+	if _reflection_slot == 0:
+		_reflection_slot = sp.reflections_acquire()
+	if _reflection_slot > 0:
+		sp.reflections_set(_reflection_slot, taps)
+
+
+func _release_reflections() -> void:
+	if _reflection_slot > 0:
+		var sp := WaveGraphAcoustics.spatial()
+		if sp:
+			sp.reflections_release(_reflection_slot)
+		_reflection_slot = 0
+		reflection_taps = 0
 
 
 func _push() -> void:
@@ -135,6 +323,11 @@ func _push() -> void:
 	player.set(_P_OCCLUSION, occlusion)
 	player.set(_P_ROOM, room)
 	player.set(_P_SOURCE, _source_id)
+	player.set(_P_OBSTRUCTION, obstruction)
+	player.set(_P_DIFFRACTION, diffraction)
+	player.set(_P_PATH, path_distance)
+	player.set(_P_LISTENER_ROOM, listener_room)
+	player.set(_P_REFLECTIONS, _reflection_slot)
 
 
 ## The listener: override, current AudioListener3D, else the current camera.
@@ -198,19 +391,7 @@ func cast_occlusion(source: Vector3, listener: Vector3) -> float:
 
 ## The zone index of the highest-priority reverb zone at a point (0: none).
 func find_room(point: Vector3) -> int:
-	var q := PhysicsPointQueryParameters3D.new()
-	q.position = point
-	q.collide_with_areas = true
-	q.collide_with_bodies = false
-	q.collision_mask = room_mask
-	var best := 0
-	var best_priority := -INF
-	for hit: Dictionary in player.get_world_3d().direct_space_state.intersect_point(q, 16):
-		var c: Object = hit.collider
-		if c is Node and (c as Node).is_in_group(&"wavegraph_reverb_zones") and float(c.get("priority")) > best_priority:
-			best_priority = float(c.get("priority"))
-			best = int(c.get("zone"))
-	return best
+	return WaveGraphAcoustics.room_at(player.get_world_3d(), point, room_mask)
 
 
 ## How loud this sound is at the listener (0-1), for captions: the player's
@@ -231,7 +412,7 @@ func get_caption_loudness() -> float:
 		AudioStreamPlayer3D.ATTENUATION_LOGARITHMIC:
 			g = db_to_linear(-20.0 * log(d / unit + 1e-6) / log(10.0))
 	g = minf(g, db_to_linear(player.max_db)) * db_to_linear(player.volume_db)
-	return clampf(g * (1.0 - 0.5 * occlusion), 0.0, 1.0)
+	return clampf(g * (1.0 - 0.5 * occlusion) * (1.0 - 0.3 * obstruction), 0.0, 1.0)
 
 
 func _exclude_rids() -> Array[RID]:

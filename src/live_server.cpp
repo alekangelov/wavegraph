@@ -6,6 +6,7 @@
 #include "live_link.h"
 #include "runtime_api.h"
 #include "wave_graph.h"
+#include "wave_graph_spatial.h"
 #include "wave_graph_states.h"
 
 #include <godot_cpp/classes/audio_server.hpp>
@@ -289,6 +290,11 @@ Dictionary dispatch(Client *p_client, const Dictionary &p_request) {
 		}
 	} else if (op == String("record_stop")) {
 		r["recording"] = live_link::stop();
+	} else if (op == String("spatial")) {
+		// Rooms, portals, emitters and their paths (WaveGraphAcoustics); asking
+		// turns the snapshot on for a couple of seconds.
+		WaveGraphSpatial *sp = WaveGraphSpatial::get_singleton();
+		r["spatial"] = sp ? json_safe(sp->take_live_snapshot()) : Variant(Dictionary());
 	} else {
 		r["ok"] = false;
 		r["error"] = String("unknown op: ") + op;

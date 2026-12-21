@@ -76,7 +76,7 @@ func _parameter_lists() -> void:
 	add_child(player)
 	player.stream = g
 	var names := _parameters(player)
-	check("a spatial graph lists the hidden world parameters", names == ["_wg_distance", "_wg_azimuth", "_wg_elevation", "_wg_approach", "_wg_occlusion", "_wg_room", "_wg_source"], str(names))
+	check("a spatial graph lists the hidden world parameters", names == ["_wg_distance", "_wg_azimuth", "_wg_elevation", "_wg_approach", "_wg_occlusion", "_wg_room", "_wg_source", "_wg_obstruction", "_wg_diffraction", "_wg_path_distance", "_wg_listener_room", "_wg_reflections"], str(names))
 	var foot_player := AudioStreamPlayer.new()
 	add_child(foot_player)
 	foot_player.stream = load("res://footsteps.wavegraph")

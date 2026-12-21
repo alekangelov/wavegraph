@@ -14,6 +14,8 @@
 #include "wave_graph_dialogue.h"
 #include "wave_graph_mixer.h"
 #include "wave_graph_music.h"
+#include "wave_graph_spatial.h"
+#include "wave_graph_surround.h"
 #include "wave_graph_states.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -73,6 +75,12 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(WaveGraphMusic);
 	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraphMusic);
 	GDREGISTER_CLASS(ResourceFormatSaverWaveGraphMusic);
+	GDREGISTER_CLASS(WaveGraphSpatial);
+	WaveGraphSpatial::create_singleton();
+	GDREGISTER_CLASS(WaveGraphSurroundPlayback);
+	GDREGISTER_CLASS(WaveGraphSurround);
+	GDREGISTER_CLASS(AudioEffectWaveGraphSurroundInstance);
+	GDREGISTER_CLASS(AudioEffectWaveGraphSurround);
 
 	wavegraph_loader.instantiate();
 	ResourceLoader::get_singleton()->add_resource_format_loader(wavegraph_loader, true);
@@ -120,6 +128,7 @@ static void uninitialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	}
 	WaveGraphDialogue::free_singleton();
 	WaveGraphCaptions::free_singleton();
+	WaveGraphSpatial::free_singleton();
 	WaveGraphStates::free_singleton();
 	ResourceLoader::get_singleton()->remove_resource_format_loader(wavemusic_loader);
 	wavemusic_loader.unref();

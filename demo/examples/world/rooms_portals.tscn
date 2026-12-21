@@ -1,0 +1,72 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://examples/world/rooms_portals.gd" id="1_main"]
+[ext_resource type="Script" path="res://addons/wavegraph/runtime/room_3d.gd" id="2_room"]
+[ext_resource type="Script" path="res://addons/wavegraph/runtime/portal_3d.gd" id="3_portal"]
+[ext_resource type="Script" path="res://addons/wavegraph/runtime/emitter_3d.gd" id="4_emitter"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_room"]
+size = Vector3(10, 4, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall"]
+size = Vector3(0.5, 4, 4.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pillar"]
+size = Vector3(0.8, 4, 0.8)
+
+[node name="RoomsPortals" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Listener" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -3)
+current = true
+
+[node name="RoomA" type="Area3D" parent="."]
+script = ExtResource("2_room")
+zone = 1
+zone_name = "Machine room"
+walls = 0
+floor_material = 0
+
+[node name="Shape" type="CollisionShape3D" parent="RoomA"]
+shape = SubResource("BoxShape3D_room")
+
+[node name="RoomB" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 0)
+script = ExtResource("2_room")
+zone = 2
+zone_name = "Office"
+walls = 2
+floor_material = 6
+
+[node name="Shape" type="CollisionShape3D" parent="RoomB"]
+shape = SubResource("BoxShape3D_room")
+
+[node name="WallNorth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.25, 0, -2.875)
+
+[node name="Shape" type="CollisionShape3D" parent="WallNorth"]
+shape = SubResource("BoxShape3D_wall")
+
+[node name="WallSouth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.25, 0, 2.875)
+
+[node name="Shape" type="CollisionShape3D" parent="WallSouth"]
+shape = SubResource("BoxShape3D_wall")
+
+[node name="Pillar" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -2)
+
+[node name="Shape" type="CollisionShape3D" parent="Pillar"]
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="Door" type="Area3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.25, 0, 0)
+script = ExtResource("3_portal")
+size = Vector2(1.5, 4)
+
+[node name="Hum" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -3)
+
+[node name="Emitter" type="Node" parent="Hum"]
+script = ExtResource("4_emitter")

@@ -55,6 +55,8 @@ if ! ls "$OUT/addons/wavegraph/bin/"libwavegraph.* >/dev/null 2>&1; then
 	exit 1
 fi
 cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$ROOT/README.md" "$OUT/"
+# A copy inside the addon, so it stays with the files people copy into a game.
+cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$OUT/addons/wavegraph/"
 mkdir -p "$ROOT/dist"
 ZIP="$ROOT/dist/wavegraph-$VERSION.zip"
 rm -f "$ZIP"

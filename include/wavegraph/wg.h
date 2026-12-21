@@ -978,6 +978,28 @@ WG_API void wg_reflections_release(int32_t slot);
 WG_API int32_t wg_reflections_set(int32_t slot, const wg_reflection_tap *taps, int32_t count);
 
 /* ------------------------------------------------------------------------ */
+/* Engine hosts: resource paths and audio files (docs: engines.md). These
+ * functions are additions to API version 1.
+ *
+ * For hosts without their own audio importer (the Unreal and Unity plugins,
+ * tools, tests): the same file loader `wgtool render` uses. res:// maps to a
+ * project folder; WAV, Ogg Vorbis, MP3 and FLAC files decode and resample to
+ * the mix rate; a .wgvisemes sidecar next to a file attaches to its clip. A
+ * host's wg_host.load_clip can simply return wg_clip_load_file(path, ...),
+ * and then renders bit for bit what wgtool renders. Main thread only. */
+
+/* The folder res:// points at ("" or NULL: paths are used as they are). */
+WG_API void wg_resource_root_set(const char *dir);
+WG_API void wg_resource_root_get(wg_text *r_dir);
+/* res://a/b.wav -> <root>/a/b.wav (uid:// resolved first); other paths unchanged. */
+WG_API void wg_resource_resolve(const char *path, wg_text *r_path);
+/* Decodes the file at path (res:// or an OS path) into a new clip at
+ * mix_rate (release with wg_clip_release). NULL with *r_missing = 1 when the
+ * file doesn't exist, or NULL with the reason in r_error when it can't be
+ * decoded (r_error and r_missing may be NULL). */
+WG_API wg_clip *wg_clip_load_file(const char *path, double mix_rate, wg_text *r_error, int32_t *r_missing);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -1157,7 +1179,11 @@ WG_API int32_t wg_reflections_set(int32_t slot, const wg_reflection_tap *taps, i
 	X(int32_t, wg_reflections_image_source, (const wg_acoustic_box *, const float *, const float *, const float (*)[3], float, wg_reflection_tap *, int32_t)) \
 	X(int32_t, wg_reflections_acquire, (void)) \
 	X(void, wg_reflections_release, (int32_t)) \
-	X(int32_t, wg_reflections_set, (int32_t, const wg_reflection_tap *, int32_t))
+	X(int32_t, wg_reflections_set, (int32_t, const wg_reflection_tap *, int32_t)) \
+	X(void, wg_resource_root_set, (const char *)) \
+	X(void, wg_resource_root_get, (wg_text *)) \
+	X(void, wg_resource_resolve, (const char *, wg_text *)) \
+	X(wg_clip *, wg_clip_load_file, (const char *, double, wg_text *, int32_t *))
 
 #ifdef __cplusplus
 }

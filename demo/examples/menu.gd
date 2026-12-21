@@ -13,6 +13,7 @@ const EXAMPLES := [
 	["Mixing", "res://examples/mixing/mixing.tscn", "Snapshots and dialogue ducking the music."],
 	["World", "res://examples/world/world.tscn", "Doppler pass-by, occlusion, reverb zones, impacts and captions."],
 	["Music", "res://examples/music/music.tscn", "Interactive music: states, a bridge, stingers and an intensity layer."],
+	["Swarm", "res://examples/swarm/swarm.tscn", "Hundreds of sounds on moving objects, one player: WaveGraphServer."],
 ]
 
 

@@ -6,7 +6,7 @@
 #include "live_link.h"
 #include "runtime_api.h"
 #include "wave_graph.h"
-#include "wave_graph_spatial.h"
+#include "wave_graph_server.h"
 #include "wave_graph_states.h"
 
 #include <godot_cpp/classes/audio_server.hpp>
@@ -198,6 +198,13 @@ Dictionary stats(Client *p_client, const Dictionary &p_request) {
 				v["virtual_entries"] = r.get("virtual_entries", 0);
 				v["audibility_db"] = r.get("audibility_db", -200.0);
 				v["threshold_db"] = r.get("threshold_db", -200.0);
+				// The game object it plays on (WaveGraphServer.post), if any.
+				if (WaveGraphServer *server = WaveGraphServer::get_singleton()) {
+					const String owner = server->owner_of(path, id);
+					if (!owner.is_empty()) {
+						v["object"] = owner;
+					}
+				}
 				voices.push_back(v);
 			}
 			sent = newest_ended;
@@ -210,6 +217,14 @@ Dictionary stats(Client *p_client, const Dictionary &p_request) {
 	// Global states and parameters (Studio's States view follows them).
 	if (WaveGraphStates *states = WaveGraphStates::get_singleton()) {
 		d["states"] = states->get_snapshot();
+	}
+	// Sounds posted on game objects: every object with its sounds (up to
+	// emitters_max, 64 by default), and the server's main-thread and mixing cost.
+	if (WaveGraphServer *server = WaveGraphServer::get_singleton()) {
+		if (bool(p_request.get("emitters", true))) {
+			d["emitters"] = server->get_emitters(int32_t(p_request.get("emitters_max", 64)));
+		}
+		d["server"] = server->get_stats();
 	}
 	return d;
 }
@@ -290,11 +305,6 @@ Dictionary dispatch(Client *p_client, const Dictionary &p_request) {
 		}
 	} else if (op == String("record_stop")) {
 		r["recording"] = live_link::stop();
-	} else if (op == String("spatial")) {
-		// Rooms, portals, emitters and their paths (WaveGraphAcoustics); asking
-		// turns the snapshot on for a couple of seconds.
-		WaveGraphSpatial *sp = WaveGraphSpatial::get_singleton();
-		r["spatial"] = sp ? json_safe(sp->take_live_snapshot()) : Variant(Dictionary());
 	} else {
 		r["ok"] = false;
 		r["error"] = String("unknown op: ") + op;

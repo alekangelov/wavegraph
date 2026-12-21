@@ -9,7 +9,7 @@ The open-source Godot bridge for **WaveGraph**, node-graph game audio.
 
 | Part | Where | License |
 | --- | --- | --- |
-| Godot bridge (GDExtension glue: `WaveGraph`, `WaveGraphPlayback`, `WaveGraphMusic`, `WaveGraphReference`, `WaveGraphMixer` and its resources, `WaveGraphCaptions`, the `.wavegraph` / `.wavemusic` loaders and savers, the Live Link endpoint for Studio) | `src/` | Apache-2.0 |
+| Godot bridge (GDExtension glue: `WaveGraph`, `WaveGraphPlayback`, `WaveGraphMusic`, `WaveGraphReference`, `WaveGraphMixer` and its resources, `WaveGraphServer`, `WaveGraphCaptions`, the `.wavegraph` / `.wavemusic` loaders and savers, the Live Link endpoint for Studio) | `src/` | Apache-2.0 |
 | Addon scripts (emitters, impact emitter, reverb zones, editor plugin) | `demo/addons/wavegraph/` | Apache-2.0 |
 | Public headers: the runtime's C API and the node-pack SDK | `include/wavegraph/wg.h`, `include/wavegraph/wavegraph_sdk.h` | Apache-2.0 |
 | Tests and the demo project | `demo/`, `tools/` | Apache-2.0 |
@@ -26,6 +26,7 @@ Copy `addons/wavegraph/` from a release (bridge and runtime binaries side by sid
 - `.wavemusic` files are `WaveGraphMusic` streams: `set_state()`, `play_stinger()`, and the `beat`, `bar`, `marker`, `state_changed` signals.
 - `WaveGraphMixer` (singleton) runs snapshots, duck rules, voice categories and HDR on Godot's buses.
 - **Sound banks** (`.wgbank`, built with WaveGraph's bank builder for one platform and mix rate): `WaveGraph.load_bank(path)` returns `{ "res://name.wavegraph": WaveGraph }`, streams you assign to players like any graph (inputs, triggers, mixing); they have no document, so they can't be edited or live-patched. Clips can be held decoded, compressed (PCM16, ADPCM, Vorbis, Opus; decoded per voice) or streamed from the bank file. Banks are read through Godot's file access, so they work inside the exported `.pck` (export `*.wgbank` as non-resource files) or anywhere on disk. DLC: a patch bank (built with `--requires base`) loads only after its base, overrides the base's graphs and clips by name; `WaveGraph.find_bank_graph(name)` resolves a graph across the loaded banks (a patch over its base), `get_loaded_banks()` lists them, `get_bank_info(path)` reads a bank's name, version, requirements and hashes, and `load_bank_manifest(path)` loads a `wgtool bank manifest` in its load order, checking each file's hashes. `WaveGraph.get_memory_stats()` reports bytes and budgets per category (decoded, compressed, stream heads, stream buffers, readers, banks) and stream counters (starvations, refusals); `set_memory_budget()` and `set_load_policy()` set budgets and how clips without their own setting are held.
+- **Sounds on game objects** (`WaveGraphServer`): play graphs on any `Node3D` or `Node2D` without an `AudioStreamPlayer` per sound. See below.
 - Author in **WaveGraph Studio**: double-click a `.wavegraph` or `.wavemusic` file, use the inspector's **Open in WaveGraph Studio** button, or **Project > Tools > Open in WaveGraph Studio**. Set Studio's location in **Editor Settings > WaveGraph > Studio > Path** (or the `WAVEGRAPH_STUDIO` environment variable) if it isn't in the default install folder. The inspector shows a read-only summary of a graph (inputs, diagnostics).
 - **Lip sync**: a clip's `<clip file>.wgvisemes` sidecar (made by WaveGraph Studio or `wgtool lipsync`) loads with the clip. While a voice plays it, `get_stream_playback().get_visemes()` returns the mouth for what is heard now (`viseme`, 15 `weights`, `jaw_open`, `clip_time`); `get_viseme_weights(1)` gives ARKit blendshape weights and `get_viseme_weights(2)` the five 2D shapes (rest, A, E, O, M). The `WaveGraphLipSync` node drives a `MeshInstance3D` (ARKit or `viseme_<name>` blendshapes), a `Sprite2D` (5 mouth frames) or an `AnimatedSprite2D` (animations named rest, A, E, O, M) from a player and emits `visemes_changed`. A stale sidecar (the clip changed after it was made) is reported and never used. Exported games: add `*.wgvisemes` to the export preset's non-resource filter. Demos: `demo/lipsync/lipsync_2d.tscn` and `lipsync_3d.tscn`.
 
@@ -34,6 +35,30 @@ If the runtime library is missing, or its API version doesn't match the bridge, 
 Godot 4.8 and older: the first headless `--import` (or `--export-*`) of a project that has no `.godot` folder yet can crash as it exits, after the import finished. It's an editor bug that any newly found GDExtension can trigger (a documentation-generation call queued by loading the extension runs after the editor freed its docs), fixed upstream by godotengine/godot@d245eabd1c. Run the import a second time; from then on the extension loads at startup and the session exits cleanly.
 
 In exported games the source `.wav` / `.ogg` files aren't on disk; the bridge decodes clips through Godot's own imported `AudioStream`s and hands the runtime PCM (`wg_host.load_clip`), so every format Godot imports works.
+
+### Sounds on game objects
+
+```gdscript
+var h := WaveGraphServer.post(preload("res://sfx/engine.wavegraph"), $Truck, {"rpm": 900.0})
+WaveGraphServer.set_parameter($Truck, "load", 0.4)   # every sound on the truck, and the ones posted later
+WaveGraphServer.set_parameter(h, "rpm", 2400.0)      # this sound only
+WaveGraphServer.fire(h, "gear")                      # a trigger (a node reaches all its sounds)
+WaveGraphServer.stop(h, 0.3)                         # fade out over 0.3 s
+WaveGraphServer.stop_all($Truck)
+WaveGraphServer.post("res://sfx/horn.wavegraph", $Truck)   # a path works too
+```
+
+`post(graph_or_path, node, params := {}, bus := "")` returns a handle (0 when the graph's voice category refused the sound). The node is the sound's game object: a `Node3D`, a `Node2D`, or `null` for a sound with no position. One `AudioStreamPlayer` per bus plays every posted sound: the runtime mixes all voices of a bus into it (`wg_voice_mixer_*`), so a thousand emitters cost one player, not a thousand.
+
+- **Positions** are read once per frame, in one batch: for each object the server reads its global position, works out its velocity, and hands every voice's emitter to the runtime, which sets the graph's world inputs (`_wg_distance`, `_wg_azimuth`, `_wg_elevation`, `_wg_approach`, plus `_wg_occlusion` and `_wg_room` set with `set_parameter(node, "_wg_occlusion", v)`), the distance attenuation and the stereo pan. 3D objects measure against the current `AudioListener3D` (else the camera), 2D objects against the `AudioListener2D` (else the `Camera2D`, else the screen centre); `set_listener(node)` overrides both.
+- **Attenuation** defaults to `AudioStreamPlayer3D`'s (inverse distance, unit size 10, max +3 dB) for 3D and `AudioStreamPlayer2D`'s (linear over 2000 px) for 2D. `configure(node, {"attenuation": "inverse" | "inverse_square" | "logarithmic" | "linear" | "none", "unit_size", "max_distance", "exponent", "max_db", "panning", "volume_db"})` changes one object; `set_defaults(for_2d, {...})` all new ones.
+- **Voices** go through the voice registry like players' voices: the graph's category limits and stealing (farthest uses the server's distances), virtual voices (audibility = volume × attenuation), HDR.
+- **Buses:** `bus` names one; otherwise the bus the project's mix settings give the graph's category, else `set_default_bus()` (Master).
+- **Cleanup:** when an object leaves the tree, its sounds fade out over 30 ms and its parameters go. A sound that ends by itself emits `WaveGraphServer.get_singleton().finished(handle)`.
+- **Inspection:** `is_playing(h)`, `get_handles(node)`, `get_node(h)`, `get_parameter(h | node, name)`, `get_gains(h)`, `get_emitters()`, `get_stats()` (voices, objects, main-thread update µs, mix µs per callback). Studio's profiler shows the object each voice played on, and its MCP tool `live_emitters` lists them from a linked game.
+- **Tests and tools:** `set_output_enabled(false)` drops the bus players so `mix(frames, bus)` can render offline; `set_auto_update(false)` plus `update(delta)` drives frames by hand.
+
+Cost at 1,000 moving 3D emitters (`demo/tests/step47_server.gd -- --only=bench`, prints `STEP47 BENCH` lines; 44.1 kHz, 512-frame callbacks, Ryzen 7 5800X): the main-thread update takes 0.3-0.6 ms per frame (under a microsecond per emitter). The audio thread is the graphs themselves: 7-8 ms per 11.6 ms callback with all 1,000 audible (a tone, a distance curve and a filter each), 4 ms when a 50 m max distance leaves three quarters of them virtual, 2.5-3 ms for 1,000 footstep graphs stepping about once a second.
 
 ## Building the bridge
 
@@ -57,6 +82,7 @@ Options: `GODOT_CPP=<path>`, `WG_SDK=<folder holding wavegraph/wg.h>` (default `
 - **Runtime:** `wg_runtime_create(host, mix_rate)` with a `wg_host` of callbacks (log, clip loading, sub-graph loading and saving, change notifications, node packs, captions).
 - **Graphs:** `wg_graph_create`, `wg_graph_load_text`, `wg_graph_to_text`, `wg_graph_compile`, `wg_graph_diagnostics` (JSON), `wg_graph_render` (offline, seeded), `wg_graph_fire`, `wg_graph_set_inspect` (wire activity, node costs: opt-in), and `wg_graph_call(graph, method, args, result)` for the document and inspection surface (`add_node`, `connect_pins`, `get_inputs`, `get_wire_activity`, ...).
 - **Voices:** `wg_voice_create/start/stop/destroy`, `wg_voice_mix` (audio thread: no allocation, locks, logging or IO), inputs by index (`wg_voice_find_input`, `wg_voice_set_input`, `wg_voice_fire`), mixing (`audibility`, `listener_distance`, virtual, refused).
+- **Voice mixers:** `wg_voice_mixer_create`, `wg_voice_mixer_add` (sets a voice's spatial inputs and gains, starts it through admission and takes it over), `wg_voice_mixer_update` (one batch per frame: a `wg_listener` and a `wg_emitter` per voice; the runtime computes distance, direction, approach speed, attenuation and pan), `wg_voice_mixer_stop` (fade), `wg_voice_mixer_collect` (finished voices), `wg_voice_mixer_mix` (audio thread: every voice summed into one stereo buffer), `wg_voice_trace_id` (which traced voice is which).
 - **Music:** `wg_music_*` (document and runtime state through `wg_music_call`), `wg_music_voice_*`, `wg_music_render`; beat and marker events come from `poll`.
 - **Mixing:** voice registry calls through `wg_runtime_call` (`mix_set_category`, `mix_stats`, ...), `wg_duck_update`, `wg_hdr_update`, `wg_mix_blend_bus_level`.
 - **Captions, audit:** `wg_caption_pop`, `wg_mix_stats_get`, `wg_audit_*`.

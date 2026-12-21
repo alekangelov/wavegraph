@@ -11,5 +11,6 @@
 | [Mixing](mixing/README.md) | Mix snapshots by priority (Underwater, Pause menu), a duck rule (dialogue ducks music), a voice category limit and loudness normalization. |
 | [World](world/README.md) | Spatial Info from an emitter: Doppler pass-by, occlusion and reverb zones, rigid-body impacts, captions with direction. |
 | [Music](music/README.md) | Interactive music (WaveGraphMusic): states with a random no-repeat playlist, a bar-synced transition through a bridge, a marker-synced return, stingers on the beat and bar, an intensity layer. |
+| [Swarm](swarm/README.md) | Sounds posted on game objects with `WaveGraphServer`: hundreds of moving orbs, one player, per-object parameters, cleanup when an object leaves the tree. |
 
 Each example has a `.wavegraph`, a runnable scene and its sounds (CC0 recordings, see [CREDITS.md](../CREDITS.md)). The demo project's main scene (`examples/menu.tscn`) lists them all.

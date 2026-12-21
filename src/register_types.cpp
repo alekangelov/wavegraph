@@ -10,12 +10,10 @@
 #include "runtime_api.h"
 #include "wave_graph.h"
 #include "wave_graph_captions.h"
-#include "wave_graph_lipsync.h"
 #include "wave_graph_dialogue.h"
 #include "wave_graph_mixer.h"
 #include "wave_graph_music.h"
-#include "wave_graph_spatial.h"
-#include "wave_graph_surround.h"
+#include "wave_graph_server.h"
 #include "wave_graph_states.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -34,6 +32,7 @@ using namespace godot;
 static Ref<ResourceFormatLoaderWaveGraph> wavegraph_loader;
 static Ref<ResourceFormatSaverWaveGraph> wavegraph_saver;
 static WaveGraphMixer *wavegraph_mixer = nullptr;
+static WaveGraphServer *wavegraph_server = nullptr;
 static Ref<ResourceFormatLoaderWaveGraphMusic> wavemusic_loader;
 static Ref<ResourceFormatSaverWaveGraphMusic> wavemusic_saver;
 static bool registered = false;
@@ -50,7 +49,6 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	registered = true;
 	GDREGISTER_CLASS(WaveGraphPlayback);
 	GDREGISTER_CLASS(WaveGraph);
-	GDREGISTER_CLASS(WaveGraphLipSync);
 	GDREGISTER_CLASS(WaveGraphReferencePlayback);
 	GDREGISTER_CLASS(WaveGraphReference);
 	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraph);
@@ -75,12 +73,10 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(WaveGraphMusic);
 	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraphMusic);
 	GDREGISTER_CLASS(ResourceFormatSaverWaveGraphMusic);
-	GDREGISTER_CLASS(WaveGraphSpatial);
-	WaveGraphSpatial::create_singleton();
-	GDREGISTER_CLASS(WaveGraphSurroundPlayback);
-	GDREGISTER_CLASS(WaveGraphSurround);
-	GDREGISTER_CLASS(AudioEffectWaveGraphSurroundInstance);
-	GDREGISTER_CLASS(AudioEffectWaveGraphSurround);
+	GDREGISTER_CLASS(WaveGraphServerPlayback);
+	GDREGISTER_CLASS(WaveGraphServerStream);
+	GDREGISTER_CLASS(WaveGraphServer);
+	wavegraph_server = memnew(WaveGraphServer);
 
 	wavegraph_loader.instantiate();
 	ResourceLoader::get_singleton()->add_resource_format_loader(wavegraph_loader, true);
@@ -128,7 +124,10 @@ static void uninitialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	}
 	WaveGraphDialogue::free_singleton();
 	WaveGraphCaptions::free_singleton();
-	WaveGraphSpatial::free_singleton();
+	if (wavegraph_server) {
+		memdelete(wavegraph_server); // its voices and mixers: no player mixes them any more
+		wavegraph_server = nullptr;
+	}
 	WaveGraphStates::free_singleton();
 	ResourceLoader::get_singleton()->remove_resource_format_loader(wavemusic_loader);
 	wavemusic_loader.unref();

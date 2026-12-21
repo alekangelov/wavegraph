@@ -1,0 +1,158 @@
+{
+	"connections": [
+		{
+			"from": 2,
+			"from_pin": "fire",
+			"to": 4,
+			"to_pin": "play"
+		},
+		{
+			"from": 3,
+			"from_pin": "value",
+			"to": 4,
+			"to_pin": "frequency"
+		},
+		{
+			"from": 4,
+			"from_pin": "audio",
+			"to": 6,
+			"to_pin": "audio"
+		},
+		{
+			"from": 5,
+			"from_pin": "approach",
+			"to": 6,
+			"to_pin": "speed"
+		},
+		{
+			"from": 5,
+			"from_pin": "distance",
+			"to": 7,
+			"to_pin": "x"
+		},
+		{
+			"from": 6,
+			"from_pin": "audio",
+			"to": 8,
+			"to_pin": "audio"
+		},
+		{
+			"from": 7,
+			"from_pin": "y",
+			"to": 8,
+			"to_pin": "cutoff"
+		},
+		{
+			"from": 8,
+			"from_pin": "audio",
+			"to": 9,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 220,
+			"id": 1,
+			"max": 2000,
+			"min": 50,
+			"mode": "continuous",
+			"name": "pitch",
+			"smoothing_ms": 20,
+			"type": "float"
+		}
+	],
+	"next_id": 10,
+	"nodes": [
+		{
+			"id": 2,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 3,
+			"position": [
+				0,
+				120
+			],
+			"properties": {
+				"input": "pitch"
+			},
+			"type": "input"
+		},
+		{
+			"id": 4,
+			"position": [
+				240,
+				40
+			],
+			"properties": {
+				"level": 0.12,
+				"wave": "saw"
+			},
+			"type": "oscillator"
+		},
+		{
+			"id": 5,
+			"position": [
+				240,
+				220
+			],
+			"properties": {},
+			"type": "spatial_info"
+		},
+		{
+			"id": 6,
+			"position": [
+				480,
+				40
+			],
+			"properties": {},
+			"type": "doppler"
+		},
+		{
+			"id": 7,
+			"position": [
+				480,
+				220
+			],
+			"properties": {
+				"points": [
+					0,
+					6000,
+					40,
+					600
+				]
+			},
+			"type": "curve"
+		},
+		{
+			"id": 8,
+			"position": [
+				720,
+				40
+			],
+			"properties": {
+				"mode": "lowpass"
+			},
+			"type": "filter"
+		},
+		{
+			"id": 9,
+			"position": [
+				960,
+				40
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

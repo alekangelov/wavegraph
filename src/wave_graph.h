@@ -47,6 +47,13 @@ public:
 	bool was_refused() const;
 	String get_category() const;
 	int32_t get_priority() const;
+	// Lip sync: the mouth for what the listener hears now (docs/lipsync.md).
+	// {active, viseme, weights (15), jaw_open, clip_time}.
+	Dictionary get_visemes() const;
+	// Weights in a viseme set: 0 standard (15), 1 ARKit, 2 rest/A/E/O/M.
+	PackedFloat32Array get_viseme_weights(int32_t p_set = 0) const;
+	// The raw state (ahead_seconds: see wg_voice_get_visemes).
+	bool read_visemes(wg_visemes &r_out) const;
 
 	void _start(double p_from_pos) override;
 	void _stop() override;

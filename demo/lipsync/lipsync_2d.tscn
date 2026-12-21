@@ -1,0 +1,42 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://lipsync/lipsync_demo.gd" id="1"]
+[ext_resource type="WaveGraph" path="res://lipsync/dialogue.wavegraph" id="2"]
+[ext_resource type="Texture2D" path="res://lipsync/art/face.png" id="3"]
+[ext_resource type="Texture2D" path="res://lipsync/art/mouths.png" id="4"]
+
+[node name="LipSync2D" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 640.0
+offset_bottom = 480.0
+color = Color(0.16, 0.18, 0.22, 1)
+
+[node name="Face" type="Sprite2D" parent="."]
+position = Vector2(320, 230)
+texture = ExtResource("3")
+
+[node name="Mouth" type="Sprite2D" parent="."]
+position = Vector2(320, 300)
+texture = ExtResource("4")
+hframes = 5
+
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2")
+
+[node name="LipSync" type="WaveGraphLipSync" parent="."]
+player = NodePath("../Voice")
+target = NodePath("../Mouth")
+
+[node name="Caption" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 440.0
+offset_right = 624.0
+offset_bottom = 470.0
+text = "WaveGraph lip sync: 2D mouth (rest, A, E, O, M)"
+
+[node name="Demo" type="Node" parent="."]
+script = ExtResource("1")
+voice = NodePath("../Voice")
+lipsync = NodePath("../LipSync")
+label = NodePath("../Caption")

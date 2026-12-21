@@ -11,6 +11,7 @@
 #include <godot_cpp/classes/audio_stream_playback.hpp>
 #include <godot_cpp/classes/audio_stream_wav.hpp>
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/resource_saver.hpp>
 #include <godot_cpp/classes/resource_uid.hpp>
@@ -19,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <string>
 #include <vector>
 
 using namespace godot;
@@ -61,7 +63,9 @@ wg_clip *host_load_clip(void *, const char *p_path, double p_mix_rate, wg_text *
 	if (!clip) {
 		const CharString e = error.utf8();
 		wgapi.wg_text_set(r_error, e.get_data(), size_t(e.length()));
+		return clip;
 	}
+	attach_visemes(clip, path);
 	return clip;
 }
 
@@ -205,6 +209,27 @@ wg_host make_host() {
 
 void clear_host_cache() {
 	subgraph_keepalive().clear();
+}
+
+void attach_visemes(wg_clip *p_clip, const String &p_path) {
+	// Lip sync: <clip>.wgvisemes next to the clip loads with it. In an
+	// exported game only the imported audio exists (add *.wgvisemes to the
+	// export filter), so the hash is checked only where the source file is.
+	const String side = p_path + String(".wgvisemes");
+	if (!p_clip || !FileAccess::file_exists(side)) {
+		return;
+	}
+	const PackedByteArray text = FileAccess::get_file_as_bytes(side);
+	PackedByteArray source;
+	if (FileAccess::file_exists(p_path)) {
+		source = FileAccess::get_file_as_bytes(p_path);
+	}
+	std::string t(reinterpret_cast<const char *>(text.ptr()), size_t(text.size()));
+	Text why;
+	const int32_t err = wgapi.wg_clip_attach_visemes(p_clip, t.c_str(), source.size() ? source.ptr() : nullptr, size_t(source.size()), why.get());
+	if (err != WG_OK) {
+		UtilityFunctions::push_warning(p_path + String(": lip sync not used: ") + why.string());
+	}
 }
 
 wg_clip *prepare_clip(const Ref<AudioStream> &p_stream, double p_mix_rate, String &r_error) {

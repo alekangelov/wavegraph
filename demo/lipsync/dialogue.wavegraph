@@ -1,0 +1,116 @@
+{
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 3,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "value",
+			"to": 3,
+			"to_pin": "key"
+		},
+		{
+			"from": 3,
+			"from_pin": "clip",
+			"to": 4,
+			"to_pin": "clip"
+		},
+		{
+			"from": 3,
+			"from_pin": "picked",
+			"to": 4,
+			"to_pin": "play"
+		},
+		{
+			"from": 4,
+			"from_pin": "audio",
+			"to": 5,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 0,
+			"id": 6,
+			"mode": "on_play",
+			"name": "line",
+			"options": [
+				"Line 1",
+				"Line 2"
+			],
+			"type": "enum"
+		}
+	],
+	"next_id": 7,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 2,
+			"position": [
+				0,
+				120
+			],
+			"properties": {
+				"input": "line"
+			},
+			"type": "input"
+		},
+		{
+			"id": 3,
+			"position": [
+				240,
+				0
+			],
+			"properties": {
+				"no_repeat": 0,
+				"sets": [
+					{
+						"clips": [
+							"res://lipsync/lines/line_1.wav"
+						]
+					},
+					{
+						"clips": [
+							"res://lipsync/lines/line_2.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 4,
+			"position": [
+				500,
+				0
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 5,
+			"position": [
+				740,
+				0
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

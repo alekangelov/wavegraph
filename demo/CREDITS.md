@@ -25,6 +25,7 @@ Synthesized content (no recordings): the music example's stems (`examples/music/
 | RPG Audio by Kenney | Kenney (kenney.nl) | https://kenney.nl/assets/rpg-audio | CC0 1.0 |
 | Sci-Fi Sounds (1.0) by Kenney | Kenney (kenney.nl) | https://kenney.nl/assets/sci-fi-sounds | CC0 1.0 |
 | UI Audio (UI SFX Set) by Kenney | Kenney (kenney.nl) | https://kenney.nl/assets/ui-audio | CC0 1.0 |
+| Mozilla Common Voice 11.0, English (two sentences read by volunteers) | Common Voice contributors | https://commonvoice.mozilla.org/en/datasets | CC0 1.0 |
 
 ## Files
 
@@ -178,3 +179,8 @@ Synthesized content (no recordings): the music example's stems (`examples/music/
 | `sounds/layers/gravel_heel_3.wav` | Impact Sounds (1.0) by Kenney | `footstep_snow_002.ogg` | peak -1 dBFS; 0.37 s, mono |
 | `sounds/layers/gravel_heel_4.wav` | Impact Sounds (1.0) by Kenney | `footstep_snow_003.ogg` | peak -1 dBFS; 0.37 s, mono |
 | `sounds/layers/gravel_heel_5.wav` | Impact Sounds (1.0) by Kenney | `footstep_snow_004.ogg` | peak -1 dBFS; 0.37 s, mono |
+| `lipsync/lines/line_1.wav` | Mozilla Common Voice 11.0, English, test split | clip 0 of the test split ("It was the time of day when all of Spain slept during the summer.") | silence trimmed at -45 dB, 0.25 s lead, 0.3 s tail; 22.05 kHz 16-bit mono; 4.64 s |
+| `lipsync/lines/line_2.wav` | Mozilla Common Voice 11.0, English, test split | clip 993 of the test split ("The merchants were assembling their stalls, and the boy helped a candy seller to do his.") | silence trimmed at -30 dB, 0.25 s lead, 0.3 s tail; 22.05 kHz 16-bit mono; 7.76 s |
+| `tests/fixtures/lipsync_stale.wav` | (copy of `lipsync/lines/line_1.wav`) | | the stale-sidecar test fixture |
+
+The lip sync demo's art (`lipsync/art/face.png`, `mouths.png`) and its 3D head (`lipsync/lipsync_head.gd`, built in code) are made for this project and are CC0 too.

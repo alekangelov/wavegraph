@@ -10,6 +10,7 @@
 #include "runtime_api.h"
 #include "wave_graph.h"
 #include "wave_graph_captions.h"
+#include "wave_graph_lipsync.h"
 #include "wave_graph_dialogue.h"
 #include "wave_graph_mixer.h"
 #include "wave_graph_music.h"
@@ -47,6 +48,7 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	registered = true;
 	GDREGISTER_CLASS(WaveGraphPlayback);
 	GDREGISTER_CLASS(WaveGraph);
+	GDREGISTER_CLASS(WaveGraphLipSync);
 	GDREGISTER_CLASS(WaveGraphReferencePlayback);
 	GDREGISTER_CLASS(WaveGraphReference);
 	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraph);

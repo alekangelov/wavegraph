@@ -203,6 +203,48 @@ int32_t WaveGraphPlayback::get_priority() const {
 	return voice ? wgapi.wg_voice_priority(voice) : 0;
 }
 
+bool WaveGraphPlayback::read_visemes(wg_visemes &r_out) const {
+	r_out = wg_visemes();
+	r_out.struct_size = sizeof(wg_visemes);
+	// What is audible now was mixed output_latency ago; the voice published
+	// its playhead at the end of its last mix.
+	// The time since that mix is capped at 50 ms: a stalled audio thread
+	// would otherwise run the mouth ahead of the sound, then jump back.
+	AudioServer *as = AudioServer::get_singleton();
+	const double since = std::min(as->get_time_since_last_mix(), 0.05);
+	const double ahead = since - as->get_output_latency();
+	return voice && wgapi.wg_voice_get_visemes(voice, ahead, &r_out) != 0;
+}
+
+Dictionary WaveGraphPlayback::get_visemes() const {
+	wg_visemes v;
+	const bool active = read_visemes(v);
+	PackedFloat32Array w;
+	w.resize(WG_VISEME_COUNT);
+	for (int i = 0; i < WG_VISEME_COUNT; i++) {
+		w.set(i, v.weights[i]);
+	}
+	Dictionary d;
+	d["active"] = active;
+	d["viseme"] = String(wgapi.wg_viseme_name(WG_VISEME_SET_STANDARD, v.viseme));
+	d["weights"] = w;
+	d["jaw_open"] = v.jaw_open;
+	d["clip_time"] = v.clip_time;
+	return d;
+}
+
+PackedFloat32Array WaveGraphPlayback::get_viseme_weights(int32_t p_set) const {
+	wg_visemes v;
+	read_visemes(v);
+	PackedFloat32Array out;
+	const int32_t n = wgapi.wg_viseme_set_size(p_set);
+	out.resize(n);
+	if (n > 0) {
+		wgapi.wg_visemes_map(&v, p_set, out.ptrw(), n);
+	}
+	return out;
+}
+
 void WaveGraphPlayback::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("fire", "input"), &WaveGraphPlayback::fire);
 	ClassDB::bind_method(D_METHOD("set_audibility", "linear"), &WaveGraphPlayback::set_audibility);
@@ -213,6 +255,8 @@ void WaveGraphPlayback::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("was_refused"), &WaveGraphPlayback::was_refused);
 	ClassDB::bind_method(D_METHOD("get_category"), &WaveGraphPlayback::get_category);
 	ClassDB::bind_method(D_METHOD("get_priority"), &WaveGraphPlayback::get_priority);
+	ClassDB::bind_method(D_METHOD("get_visemes"), &WaveGraphPlayback::get_visemes);
+	ClassDB::bind_method(D_METHOD("get_viseme_weights", "set"), &WaveGraphPlayback::get_viseme_weights, DEFVAL(0));
 }
 
 // ---------------------------------------------------------------------------

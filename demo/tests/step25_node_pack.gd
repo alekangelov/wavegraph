@@ -31,6 +31,11 @@ func _ready() -> void:
 		ids[e.id] = e
 	check("its nodes are in the catalog, marked with the pack", ids.has("pro_convolver") and ids.pro_convolver.pack == "WaveGraph Pro" and ids.has("pro_granular") and ids.has("pro_multiband"))
 	check("clip properties are listed for the editor", Array(ids.pro_convolver.clip_properties) == ["ir"], str(ids.pro_convolver.clip_properties))
+	print("STEP25 note: WaveGraph Pro has %d nodes" % pro[0].nodes)
+	if pro[0].nodes >= 12: # packs with the physical models
+		var physical := ["pro_modal_impact", "pro_scrape_roll", "pro_string", "pro_whoosh"]
+		check("the physical-model nodes are in the catalog", physical.all(func(id: String) -> bool: return ids.has(id) and ids[id].pack == "WaveGraph Pro"),
+			str(physical.filter(func(id: String) -> bool: return not ids.has(id))))
 	_convolver()
 	_granular()
 	_multiband()

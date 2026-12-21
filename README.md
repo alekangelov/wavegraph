@@ -9,8 +9,8 @@ The open-source Godot bridge for **WaveGraph**, node-graph game audio.
 
 | Part | Where | License |
 | --- | --- | --- |
-| Godot bridge (GDExtension glue: `WaveGraph`, `WaveGraphPlayback`, `WaveGraphMusic`, `WaveGraphReference`, `WaveGraphMixer` and its resources, `WaveGraphServer`, `WaveGraphCaptions`, the `.wavegraph` / `.wavemusic` loaders and savers, the Live Link endpoint for Studio) | `src/` | Apache-2.0 |
-| Addon scripts (emitters, impact emitter, reverb zones, editor plugin) | `demo/addons/wavegraph/` | Apache-2.0 |
+| Godot bridge (GDExtension glue: `WaveGraph`, `WaveGraphPlayback`, `WaveGraphMusic`, `WaveGraphReference`, `WaveGraphMixer` and its resources, `WaveGraphServer`, `WaveGraphStates`, `WaveGraphSpatial`, `WaveGraphSurround`, `WaveGraphBinaural`, `WaveGraphAmbisonic`, `WaveGraphObjectOutput`, `WaveGraphDialogue`, `WaveGraphMidi`, `WaveGraphLipSync`, `WaveGraphCaptions`, the `.wavegraph` / `.wavemusic` loaders and savers, the Live Link endpoint for Studio) | `src/` | Apache-2.0 |
+| Addon scripts (emitters, impact emitter, reverb zones, rooms, portals, the acoustics scheduler, haptics, editor plugin) | `demo/addons/wavegraph/` | Apache-2.0 |
 | Public headers: the runtime's C API and the node-pack SDK | `include/wavegraph/wg.h`, `include/wavegraph/wavegraph_sdk.h` | Apache-2.0 |
 | Tests and the demo project | `demo/`, `tools/` | Apache-2.0 |
 | WaveGraph runtime (graph engine, nodes, compiler, mixing, music, loudness) | `wavegraph_runtime.dll` / `libwavegraph_runtime.so` / `.dylib`, shipped as a binary | closed, free |
@@ -59,6 +59,41 @@ WaveGraphServer.post("res://sfx/horn.wavegraph", $Truck)   # a path works too
 - **Tests and tools:** `set_output_enabled(false)` drops the bus players so `mix(frames, bus)` can render offline; `set_auto_update(false)` plus `update(delta)` drives frames by hand.
 
 Cost at 1,000 moving 3D emitters (`demo/tests/step47_server.gd -- --only=bench`, prints `STEP47 BENCH` lines; 44.1 kHz, 512-frame callbacks, Ryzen 7 5800X): the main-thread update takes 0.3-0.6 ms per frame (under a microsecond per emitter). The audio thread is the graphs themselves: 7-8 ms per 11.6 ms callback with all 1,000 audible (a tone, a distance curve and a filter each), 4 ms when a 50 m max distance leaves three quarters of them virtual, 2.5-3 ms for 1,000 footstep graphs stepping about once a second.
+
+### Global states and parameters
+
+```gdscript
+WaveGraph.set_state("combat", "on")              # every graph and music hears it
+WaveGraph.set_global_parameter("intensity", 0.8)
+WaveGraphStates.state_changed.connect(func(group, state, previous): print(group, " -> ", state))
+```
+
+The `WaveGraphStates` singleton is the project-wide store: state groups (switches such as a footstep `surface`) and global game parameters. Graphs read them through Global State and Global Parameter nodes, and a `.wavemusic` can follow a group. Definitions (states, defaults, per-group transitions with a fade or a beat/bar sync, parameter ranges and smoothing) load from the project setting `wavegraph/states/definitions` (`res://wavegraph_states.json` by default). Each change lands on a voice's next mix, sample-exact; `get_state`, `get_global_parameter`, `get_snapshot`, `reset` and the `global_parameter_changed` signal cover the rest. Studio auditions states and pushes them to a running game over Live Link. Test: `demo/tests/step48_states.gd`.
+
+### Rooms, portals, occlusion and reflections
+
+`WaveGraphRoom` (a box-shaped zone with surface materials), `WaveGraphPortal` (a doorway, window or hatch between rooms; `open` 0-1 from a door's script) and `WaveGraphEmitter3D` work together: a sound in another room reaches the listener through the portals (the path, diffraction round the opening's edges, the extra distance), walls and closed portals occlude it, objects in the same room obstruct the direct path, and a room with reflections on adds first-order early reflections per surface material. Rays come from one per-physics-frame budget (`WaveGraphAcoustics`, loudest sounds first, values smoothed). Graphs use the Propagation and Early Reflections nodes; `WaveGraphSpatial` exposes the solver (`solve_propagation`, `image_source`, layouts, `pan_gains`, `downmix`) to game code. Studio's Rooms view shows the paths live from a connected game. Demo: `demo/examples/world/rooms_portals.tscn`; test: `demo/tests/step44_spatial.gd`.
+
+### Surround output
+
+`WaveGraphSurround` (an `AudioStream`) plays a graph in Godot's speaker mode (5.1, 7.1) as a bed or panned to an azimuth/elevation; put an `AudioEffectWaveGraphSurround` on the player's bus to write the extra channel pairs. In stereo it plays the downmix.
+
+### Objects, binaural and ambisonics
+
+- `WaveGraphBinaural` (an `AudioStream`): a graph rendered through HRTFs at an azimuth, elevation and distance, for headphones on every platform.
+- `WaveGraphAmbisonic` (an `AudioStream`): an AmbiX recording (first to third order) turned with the listener and decoded to binaural or stereo.
+- `WaveGraphObjectOutput` (a node, opt-in): plays graphs as audio objects that follow their nodes through the platform's object renderer (Windows spatial audio), with an object budget that folds overflow into a bed; a null device renders the same without hardware and can write an ADM BWF file. Test: `demo/tests/step46_objects.gd`.
+
+### Dialogue and languages
+
+`WaveGraphDialogue` loads the project's line table (`.wgdialogue`, made in WaveGraph Studio). `WaveGraph.post_dialogue("guard_042", $Guard)` plays a line by id in the current language (`set_language("de")`, with a fallback chain) from per-language banks or the table's files, a placeholder while a take is missing; `play_conversation` runs a sequence of lines. Signals: `line_started`, `subtitle(text, duration)` at each cue, `line_finished`. Test: `demo/tests/step50_dialogue.gd`.
+
+### MIDI and haptics
+
+- `WaveGraphMidi` reads Standard MIDI Files. `WaveGraphMusic.play_midi(midi, instrument_graph, options)` plays a MIDI track locked to the music's beats (`stop_midi(track)`); `WaveGraph.render_midi()` renders one offline.
+- Live MIDI: `WaveGraph.midi_event(status, data1, data2)`, `midi_note_on(note, velocity, channel)`, `midi_note_off(note, channel)` reach every graph's MIDI Note and MIDI CC nodes.
+- Graphs send audio to Output Port nodes; `WaveGraph.get_haptics("haptics")` returns that port's strong/weak/frequency analysis and the `WaveGraphHaptics` node turns it into `Input.start_joy_vibration` each frame.
+- Test: `demo/tests/step53_midi_haptics.gd`.
 
 ### Captures: record a session, replay it bit for bit
 

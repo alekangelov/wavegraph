@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 extends WGTest
 ## Lite voices, VCAs, allocation stats and occlusion for posted sounds.
-## Lite voices: a simple clip player (Random Clip, Random pitch, Gain, Pan,
-## Filter) renders the same bits on the lite path as on the full graph path,
-## through players and through WaveGraphServer, and the server reports them.
+## Lite voices: a clip player (Random Clip, Random pitch, Gain, Pan, Filter)
+## and a layered one-shot (Trigger Delay, Chance, Mix, Delay, Reverb) render
+## the same bits on the lite path as on the full graph path, through players
+## and through WaveGraphServer, and the server reports them.
 ## VCAs scale a category's voices and a bus, snapshots blend VCA levels,
 ## mute silences, the mix settings file carries them. Allocation stats are
 ## reported per memory tag with budgets. A sound posted on a node behind a
@@ -78,18 +79,53 @@ func _lite() -> void:
 	var g := _footstep()
 	var info: Dictionary = mixer.get_graph_lite_info(g)
 	check("a footstep graph is lite", bool(info.lite), str(info))
-	var with_delay := _make([["on_play", {}], ["random_clip", {"sets": [{"clips": [CLIP]}]}], ["play_clip", {}], ["delay", {}], ["output", {}]],
-		[[0, "fire", 1, "pick"], [1, "picked", 2, "play"], [1, "clip", 2, "clip"], [2, "audio", 3, "audio"], [3, "audio", 4, "audio"]])
-	info = mixer.get_graph_lite_info(with_delay)
-	check("a graph with a Delay isn't, and says why", not bool(info.lite) and String(info.reason).contains("Delay"), str(info))
+	# A clip's audio read by two nodes keeps the full path, and says why.
+	var split := _make([["on_play", {}], ["random_clip", {"sets": [{"clips": [CLIP]}]}], ["play_clip", {}], ["delay", {}], ["mix", {}], ["output", {}]],
+		[[0, "fire", 1, "pick"], [1, "picked", 2, "play"], [1, "clip", 2, "clip"], [2, "audio", 3, "audio"], [2, "audio", 4, "a"],
+		[3, "audio", 4, "b"], [4, "audio", 5, "audio"]])
+	info = mixer.get_graph_lite_info(split)
+	check("a clip feeding two nodes isn't lite, and says why", not bool(info.lite) and String(info.reason).contains("more than one node"), str(info))
 	check("lite voices are on by default", mixer.get_lite_voices_enabled())
-	for pitched in [true, false]:
-		var gg := _footstep(pitched)
+	var layered := _layered()
+	info = mixer.get_graph_lite_info(layered)
+	check("a layered one-shot (Trigger Delay, Chance, Mix, Delay, Reverb) is lite", bool(info.lite), str(info))
+	var graphs := {"pitched": _footstep(true), "unpitched": _footstep(false), "layered": layered}
+	for name in graphs:
+		var gg: WaveGraph = graphs[name]
 		var a := _render_seeded(gg, 7, int(rate * 0.6))
 		mixer.set_lite_voices_enabled(false)
 		var b := _render_seeded(gg, 7, int(rate * 0.6))
 		mixer.set_lite_voices_enabled(true)
-		check("lite == full path, bit for bit (%s)" % ("pitched" if pitched else "unpitched"), a == b and peak(a) > 0.05, "peak %.3f, sizes %d/%d" % [peak(a), a.size(), b.size()])
+		check("lite == full path, bit for bit (%s)" % name, a == b and peak(a) > 0.05, "peak %.3f, sizes %d/%d" % [peak(a), a.size(), b.size()])
+
+
+## Layered one-shot: two picked layers (one late, through Trigger Delay; a
+## third by Chance), random gains, summed by a Mix, then a Delay and a Reverb
+## (those two on their own kernels inside the lite voice).
+func _layered() -> WaveGraph:
+	return _make([
+			["on_play", {}], # 0
+			["random_clip", {"sets": [{"clips": [CLIP, CLIP2]}]}], # 1
+			["random", {"min": -2.0, "max": 2.0}], # 2
+			["play_clip", {}], # 3
+			["random", {"min": 0.4, "max": 0.9}], # 4
+			["gain", {}], # 5
+			["trigger_delay", {"time": 30.0}], # 6
+			["random_clip", {"sets": [{"clips": [CLIP2, CLIP]}]}], # 7
+			["play_clip", {}], # 8
+			["chance", {"probability": 0.5}], # 9
+			["random_clip", {"sets": [{"clips": [CLIP]}]}], # 10
+			["play_clip", {}], # 11
+			["mix", {"gain_b": 0.5, "gain_c": 0.7}], # 12
+			["delay", {"time": 40.0, "mix": 0.3}], # 13
+			["reverb", {"mix": 0.2}], # 14
+			["output", {}]], # 15
+		[[0, "fire", 1, "pick"], [0, "fire", 2, "trigger"], [0, "fire", 4, "trigger"], [1, "picked", 3, "play"], [1, "clip", 3, "clip"],
+		[2, "value", 3, "pitch"], [3, "audio", 5, "audio"], [4, "value", 5, "gain"],
+		[0, "fire", 6, "trigger"], [6, "fire", 7, "pick"], [7, "picked", 8, "play"], [7, "clip", 8, "clip"],
+		[0, "fire", 9, "trigger"], [9, "passed", 10, "pick"], [10, "picked", 11, "play"], [10, "clip", 11, "clip"],
+		[5, "audio", 12, "a"], [8, "audio", 12, "b"], [11, "audio", 12, "c"],
+		[12, "audio", 13, "audio"], [13, "audio", 14, "audio"], [14, "audio", 15, "audio"]])
 
 
 func _node3d(pos: Vector3) -> Node3D:

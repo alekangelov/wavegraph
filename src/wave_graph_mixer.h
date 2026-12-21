@@ -33,6 +33,7 @@ class WaveGraphMixSnapshot : public Resource {
 
 	Dictionary buses;
 	Dictionary vcas; // VCA name -> { "volume_db": float } (docs/mixing.md "VCAs")
+	String accessibility_profile; // a hearing profile blended in by the snapshot's weight ("" none)
 
 	Dictionary _bus(const String &p_bus);
 
@@ -55,6 +56,9 @@ public:
 	void set_vca_volume_db(const String &p_vca, float p_db);
 	void clear_vca(const String &p_vca);
 	PackedStringArray get_vca_names() const;
+
+	void set_accessibility_profile(const String &p_profile);
+	String get_accessibility_profile() const { return accessibility_profile; }
 };
 
 // Ducking: while the trigger (a bus's peak level, or the loudest voice of a
@@ -113,6 +117,14 @@ class WaveGraphMixSettings : public Resource {
 	float loudness_target_lufs = -23.0f;
 	float loudness_tolerance_lu = 1.0f;
 	Dictionary vcas; // name -> { buses, categories, volume_db, mute }
+	// Accessibility (docs/mixing.md "Accessibility"): startup profile and
+	// listener settings, and the categories that count as dialogue.
+	String accessibility_profile;
+	float accessibility_amount = 1.0f;
+	bool accessibility_mono = false;
+	float accessibility_mono_law_db = -3.0f;
+	float accessibility_balance = 0.0f;
+	PackedStringArray accessibility_dialogue_categories; // empty: "dialogue"
 
 protected:
 	static void _bind_methods();
@@ -140,6 +152,18 @@ public:
 	float get_loudness_target_lufs() const { return loudness_target_lufs; }
 	void set_loudness_tolerance_lu(float p_lu) { loudness_tolerance_lu = p_lu; }
 	float get_loudness_tolerance_lu() const { return loudness_tolerance_lu; }
+	void set_accessibility_profile(const String &p_profile) { accessibility_profile = p_profile; }
+	String get_accessibility_profile() const { return accessibility_profile; }
+	void set_accessibility_amount(float p_amount) { accessibility_amount = p_amount; }
+	float get_accessibility_amount() const { return accessibility_amount; }
+	void set_accessibility_mono(bool p_mono) { accessibility_mono = p_mono; }
+	bool get_accessibility_mono() const { return accessibility_mono; }
+	void set_accessibility_mono_law_db(float p_db) { accessibility_mono_law_db = p_db; }
+	float get_accessibility_mono_law_db() const { return accessibility_mono_law_db; }
+	void set_accessibility_balance(float p_balance) { accessibility_balance = p_balance; }
+	float get_accessibility_balance() const { return accessibility_balance; }
+	void set_accessibility_dialogue_categories(const PackedStringArray &p_names) { accessibility_dialogue_categories = p_names; }
+	PackedStringArray get_accessibility_dialogue_categories() const { return accessibility_dialogue_categories; }
 };
 
 class WaveGraph;
@@ -217,6 +241,32 @@ class WaveGraphMixer : public Object {
 	float hdr_ratio = 0.5f;
 	float hdr_top_db = -200.0f;
 	std::vector<Ref<WaveGraphDuckRule>> settings_rules; // added by apply_settings()
+
+	// Accessibility (docs/mixing.md "Accessibility"): the player's profile
+	// is the top layer over snapshots that name one; layers fade like
+	// snapshots. The blend drives the runtime's output stage (an effect on
+	// accessibility_bus) and the category levels.
+	struct A11yLayer {
+		int32_t profile = 0;
+		float fade = 0.0f;
+		float fade_target = 1.0f;
+		float fade_rate = 0.0f;
+	};
+	std::vector<A11yLayer> a11y_layers;
+	String a11y_profile; // the player's choice ("" / "off": none)
+	float a11y_amount = 1.0f;
+	bool a11y_mono = false;
+	float a11y_mono_law_db = -3.0f;
+	float a11y_balance = 0.0f;
+	String a11y_bus = "Master";
+	wg_accessibility_params a11y_params = {};
+	bool a11y_active = false; // the stage and effect exist
+	bool a11y_categories_on = false; // category levels were written
+	Ref<Resource> a11y_effect; // AudioEffectWaveGraphAccessibility
+	std::map<String, Ref<WaveGraphMixSnapshot>> a11y_snapshots; // built-in, by profile id
+	void _update_accessibility(float p_delta);
+	void _a11y_attach();
+	void _a11y_detach();
 
 	bool auto_update = true;
 	bool hooked = false;
@@ -307,6 +357,31 @@ public:
 	// budget, over_budget }, ..., "hooked": bool }.
 	Dictionary get_allocation_stats() const;
 	void set_allocation_budget(const String &p_tag, int64_t p_bytes);
+
+	// Accessibility (docs/mixing.md "Accessibility"): hearing profiles, mono
+	// fold, balance. Free; the runtime's output stage on accessibility_bus.
+	void set_accessibility_profile(const String &p_profile, float p_fade_ms);
+	String get_accessibility_profile() const { return a11y_profile; }
+	void set_accessibility_amount(float p_amount);
+	float get_accessibility_amount() const { return a11y_amount; }
+	void set_accessibility_mono(bool p_mono);
+	bool get_accessibility_mono() const { return a11y_mono; }
+	void set_accessibility_mono_law_db(float p_db);
+	float get_accessibility_mono_law_db() const { return a11y_mono_law_db; }
+	void set_accessibility_balance(float p_balance);
+	float get_accessibility_balance() const { return a11y_balance; }
+	void set_accessibility_bus(const String &p_bus);
+	String get_accessibility_bus() const { return a11y_bus; }
+	void set_accessibility_dialogue_categories(const PackedStringArray &p_names);
+	PackedStringArray get_accessibility_dialogue_categories() const;
+	Array get_accessibility_profiles() const;
+	// A built-in snapshot that blends the profile in (same object per id).
+	Ref<WaveGraphMixSnapshot> get_accessibility_snapshot(const String &p_profile);
+	// The blended parameters in effect now (what the stage ramps to).
+	Dictionary get_accessibility_params() const;
+	// { correlation, fold_db, input_db, input_peak_db, output_peak_db,
+	//   gain_reduction_db, transition, active }
+	Dictionary get_accessibility_meter() const;
 
 	// Bus control
 	void release_bus(const String &p_bus); // restores the bus and stops controlling it

@@ -96,6 +96,14 @@ The `WaveGraphStates` singleton is the project-wide store: state groups (switche
 - Graphs send audio to Output Port nodes; `WaveGraph.get_haptics("haptics")` returns that port's strong/weak/frequency analysis and the `WaveGraphHaptics` node turns it into `Input.start_joy_vibration` each frame.
 - Test: `demo/tests/step53_midi_haptics.gd`.
 
+### Accessibility: mono fold, balance and hearing profiles
+
+- `WaveGraphMixer.set_accessibility_profile("dialogue_clarity", 500.0)` fades in a built-in hearing profile: `mild_hf_loss`, `moderate_hf_loss`, `low_frequency_loss`, `tinnitus`, `dialogue_clarity`, `night_mode` (`get_accessibility_profiles()` lists them with their parameters). `accessibility_amount` (0-1) scales it.
+- `accessibility_mono = true` folds the mix to mono with a level-preserving law (`accessibility_mono_law_db`: -3 by default, or -6), so a player with one ear or one speaker hears everything; `accessibility_balance` (-1..1) moves it to one side for single-sided hearing loss.
+- Profiles are snapshots too: `push_snapshot(mixer.get_accessibility_snapshot("night_mode"), 400.0)`, or any `WaveGraphMixSnapshot` with `accessibility_profile` set, blends by weight and priority; the player's own profile sits on top.
+- The DSP (EQ, compression, limiter, fold, balance) is the runtime's `wg_accessibility` stage in an `AudioEffectWaveGraphAccessibility` the mixer puts last on `accessibility_bus` (Master) the first time accessibility does anything; dialogue-up / others-down goes through the voice categories (`set_accessibility_dialogue_categories`). `get_accessibility_meter()` reads L/R correlation, the fold's level change (what cancels in mono) and gain reduction. `WaveGraphMixSettings` stores the startup profile and listener settings (`accessibility_*`).
+- Test: `demo/tests/step58_accessibility.gd`.
+
 ### Variants and node presets
 
 - A variant is a `.wavegraph` whose `"extends"` names a parent graph and that stores only overrides: node settings and clip sets by node id, input defaults, removed nodes and wires, plus the nodes it adds. It loads, plays and edits like any graph. Edits made with the normal calls become overrides, and edits to the parent reach the variant. `make_variant_text()` starts one from a saved graph. `is_variant()`, `get_parent_path()`, `get_inheritance()`, `get_flattened_text()`, `get_node_origin(id)`, `is_overridden(id, key)`, `revert_override(id, key)` and `revert_input_override(input, key)` inspect and revert it. Cycles, a missing parent and overrides whose parent node is gone show in `get_diagnostics()`.

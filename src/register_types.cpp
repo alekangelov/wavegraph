@@ -19,6 +19,7 @@
 #include "wave_graph_server.h"
 #include "wave_graph_spatial.h"
 #include "wave_graph_surround.h"
+#include "wave_graph_accessibility.h"
 #include "wave_graph_states.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -91,6 +92,8 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(WaveGraphSurround);
 	GDREGISTER_CLASS(AudioEffectWaveGraphSurroundInstance);
 	GDREGISTER_CLASS(AudioEffectWaveGraphSurround);
+	GDREGISTER_CLASS(AudioEffectWaveGraphAccessibilityInstance);
+	GDREGISTER_CLASS(AudioEffectWaveGraphAccessibility);
 	GDREGISTER_CLASS(WaveGraphBinauralPlayback);
 	GDREGISTER_CLASS(WaveGraphBinaural);
 	GDREGISTER_CLASS(WaveGraphAmbisonicPlayback);

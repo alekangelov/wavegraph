@@ -1,0 +1,9 @@
+[gd_resource type="WaveGraphMixSnapshot" format=3]
+
+[resource]
+buses = {
+"Music": {
+"volume_db": -6.0
+}
+}
+accessibility_profile = "night_mode"

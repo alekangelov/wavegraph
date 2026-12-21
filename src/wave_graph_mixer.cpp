@@ -25,6 +25,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "wave_graph.h"
+#include "wave_graph_accessibility.h"
 
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,14 @@ void WaveGraphMixSnapshot::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_vca_names"), &WaveGraphMixSnapshot::get_vca_names);
 	ADD_PROPERTY(PropertyInfo(Variant::DICTIONARY, "buses"), "set_buses", "get_buses");
 	ADD_PROPERTY(PropertyInfo(Variant::DICTIONARY, "vcas"), "set_vcas", "get_vcas");
+	ClassDB::bind_method(D_METHOD("set_accessibility_profile", "profile"), &WaveGraphMixSnapshot::set_accessibility_profile);
+	ClassDB::bind_method(D_METHOD("get_accessibility_profile"), &WaveGraphMixSnapshot::get_accessibility_profile);
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "accessibility_profile", PROPERTY_HINT_ENUM_SUGGESTION, "mild_hf_loss,moderate_hf_loss,low_frequency_loss,tinnitus,dialogue_clarity,night_mode"), "set_accessibility_profile", "get_accessibility_profile");
+}
+
+void WaveGraphMixSnapshot::set_accessibility_profile(const String &p_profile) {
+	accessibility_profile = p_profile;
+	emit_changed();
 }
 
 void WaveGraphMixSnapshot::set_vcas(const Dictionary &p_vcas) {
@@ -251,6 +260,26 @@ void WaveGraphMixSettings::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_vcas"), &WaveGraphMixSettings::get_vcas);
 	ADD_GROUP("", "");
 	ADD_PROPERTY(PropertyInfo(Variant::DICTIONARY, "vcas"), "set_vcas", "get_vcas");
+	ClassDB::bind_method(D_METHOD("set_accessibility_profile", "profile"), &WaveGraphMixSettings::set_accessibility_profile);
+	ClassDB::bind_method(D_METHOD("get_accessibility_profile"), &WaveGraphMixSettings::get_accessibility_profile);
+	ClassDB::bind_method(D_METHOD("set_accessibility_amount", "amount"), &WaveGraphMixSettings::set_accessibility_amount);
+	ClassDB::bind_method(D_METHOD("get_accessibility_amount"), &WaveGraphMixSettings::get_accessibility_amount);
+	ClassDB::bind_method(D_METHOD("set_accessibility_mono", "mono"), &WaveGraphMixSettings::set_accessibility_mono);
+	ClassDB::bind_method(D_METHOD("get_accessibility_mono"), &WaveGraphMixSettings::get_accessibility_mono);
+	ClassDB::bind_method(D_METHOD("set_accessibility_mono_law_db", "db"), &WaveGraphMixSettings::set_accessibility_mono_law_db);
+	ClassDB::bind_method(D_METHOD("get_accessibility_mono_law_db"), &WaveGraphMixSettings::get_accessibility_mono_law_db);
+	ClassDB::bind_method(D_METHOD("set_accessibility_balance", "balance"), &WaveGraphMixSettings::set_accessibility_balance);
+	ClassDB::bind_method(D_METHOD("get_accessibility_balance"), &WaveGraphMixSettings::get_accessibility_balance);
+	ClassDB::bind_method(D_METHOD("set_accessibility_dialogue_categories", "categories"), &WaveGraphMixSettings::set_accessibility_dialogue_categories);
+	ClassDB::bind_method(D_METHOD("get_accessibility_dialogue_categories"), &WaveGraphMixSettings::get_accessibility_dialogue_categories);
+	// After vcas, in this order (mix_doc.cpp writes the same order).
+	ADD_GROUP("Accessibility", "accessibility_");
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "accessibility_profile", PROPERTY_HINT_ENUM_SUGGESTION, "off,mild_hf_loss,moderate_hf_loss,low_frequency_loss,tinnitus,dialogue_clarity,night_mode"), "set_accessibility_profile", "get_accessibility_profile");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "accessibility_amount", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_accessibility_amount", "get_accessibility_amount");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "accessibility_mono"), "set_accessibility_mono", "get_accessibility_mono");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "accessibility_mono_law_db", PROPERTY_HINT_RANGE, "-6,0,0.1,suffix:dB"), "set_accessibility_mono_law_db", "get_accessibility_mono_law_db");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "accessibility_balance", PROPERTY_HINT_RANGE, "-1,1,0.01"), "set_accessibility_balance", "get_accessibility_balance");
+	ADD_PROPERTY(PropertyInfo(Variant::PACKED_STRING_ARRAY, "accessibility_dialogue_categories"), "set_accessibility_dialogue_categories", "get_accessibility_dialogue_categories");
 }
 
 // ---------------------------------------------------------------------------
@@ -267,6 +296,15 @@ WaveGraphMixer::WaveGraphMixer() {
 }
 
 WaveGraphMixer::~WaveGraphMixer() {
+	if (singleton == this) {
+		wg_accessibility *stage = wgb::a11y_stage();
+		wgb::set_a11y_stage(nullptr);
+		if (stage && wgb::runtime_loaded()) {
+			wgapi.wg_accessibility_destroy(stage);
+		}
+	}
+	a11y_effect.unref();
+	a11y_snapshots.clear();
 	snapshots.clear();
 	ducks.clear();
 	settings_rules.clear();
@@ -332,6 +370,24 @@ void WaveGraphMixer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_auto_update"), &WaveGraphMixer::get_auto_update);
 	ClassDB::bind_method(D_METHOD("update", "delta"), &WaveGraphMixer::update);
 	ClassDB::bind_method(D_METHOD("get_stats"), &WaveGraphMixer::get_stats);
+	ClassDB::bind_method(D_METHOD("set_accessibility_profile", "profile", "fade_ms"), &WaveGraphMixer::set_accessibility_profile, DEFVAL(250.0));
+	ClassDB::bind_method(D_METHOD("get_accessibility_profile"), &WaveGraphMixer::get_accessibility_profile);
+	ClassDB::bind_method(D_METHOD("set_accessibility_amount", "amount"), &WaveGraphMixer::set_accessibility_amount);
+	ClassDB::bind_method(D_METHOD("get_accessibility_amount"), &WaveGraphMixer::get_accessibility_amount);
+	ClassDB::bind_method(D_METHOD("set_accessibility_mono", "mono"), &WaveGraphMixer::set_accessibility_mono);
+	ClassDB::bind_method(D_METHOD("get_accessibility_mono"), &WaveGraphMixer::get_accessibility_mono);
+	ClassDB::bind_method(D_METHOD("set_accessibility_mono_law_db", "db"), &WaveGraphMixer::set_accessibility_mono_law_db);
+	ClassDB::bind_method(D_METHOD("get_accessibility_mono_law_db"), &WaveGraphMixer::get_accessibility_mono_law_db);
+	ClassDB::bind_method(D_METHOD("set_accessibility_balance", "balance"), &WaveGraphMixer::set_accessibility_balance);
+	ClassDB::bind_method(D_METHOD("get_accessibility_balance"), &WaveGraphMixer::get_accessibility_balance);
+	ClassDB::bind_method(D_METHOD("set_accessibility_bus", "bus"), &WaveGraphMixer::set_accessibility_bus);
+	ClassDB::bind_method(D_METHOD("get_accessibility_bus"), &WaveGraphMixer::get_accessibility_bus);
+	ClassDB::bind_method(D_METHOD("set_accessibility_dialogue_categories", "categories"), &WaveGraphMixer::set_accessibility_dialogue_categories);
+	ClassDB::bind_method(D_METHOD("get_accessibility_dialogue_categories"), &WaveGraphMixer::get_accessibility_dialogue_categories);
+	ClassDB::bind_method(D_METHOD("get_accessibility_profiles"), &WaveGraphMixer::get_accessibility_profiles);
+	ClassDB::bind_method(D_METHOD("get_accessibility_snapshot", "profile"), &WaveGraphMixer::get_accessibility_snapshot);
+	ClassDB::bind_method(D_METHOD("get_accessibility_params"), &WaveGraphMixer::get_accessibility_params);
+	ClassDB::bind_method(D_METHOD("get_accessibility_meter"), &WaveGraphMixer::get_accessibility_meter);
 
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "auto_update"), "set_auto_update", "get_auto_update");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "virtual_threshold_db"), "set_virtual_threshold_db", "get_virtual_threshold_db");
@@ -339,6 +395,11 @@ void WaveGraphMixer::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "hdr_window_db"), "set_hdr_window_db", "get_hdr_window_db");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "hdr_release_db_per_second"), "set_hdr_release_db_per_second", "get_hdr_release_db_per_second");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "hdr_ratio"), "set_hdr_ratio", "get_hdr_ratio");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "accessibility_amount", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_accessibility_amount", "get_accessibility_amount");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "accessibility_mono"), "set_accessibility_mono", "get_accessibility_mono");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "accessibility_mono_law_db"), "set_accessibility_mono_law_db", "get_accessibility_mono_law_db");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "accessibility_balance", PROPERTY_HINT_RANGE, "-1,1,0.01"), "set_accessibility_balance", "get_accessibility_balance");
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "accessibility_bus"), "set_accessibility_bus", "get_accessibility_bus");
 }
 
 // --- Frame hook ----------------------------------------------------------------
@@ -361,6 +422,7 @@ void WaveGraphMixer::_ensure_hooked() {
 }
 
 void WaveGraphMixer::_on_tree_exiting() {
+	a11y_snapshots.clear();
 	snapshots.clear();
 	ducks.clear();
 	settings_rules.clear();
@@ -919,6 +981,13 @@ void WaveGraphMixer::reset() {
 		wgapi.wg_vca_clear();
 	}
 	wgb::runtime_call("mix_reset_categories");
+	_a11y_detach();
+	a11y_layers.clear();
+	a11y_profile = String();
+	a11y_amount = 1.0f;
+	a11y_mono = false;
+	a11y_mono_law_db = -3.0f;
+	a11y_balance = 0.0f;
 }
 
 // --- VCAs ----------------------------------------------------------------------
@@ -1120,6 +1189,7 @@ void WaveGraphMixer::update(float p_delta) {
 	_update_hdr(dt);
 	_update_vcas(dt);
 	_apply_buses();
+	_update_accessibility(dt);
 	// Popped snapshots leave once faded out (after their last contribution).
 	snapshots.erase(std::remove_if(snapshots.begin(), snapshots.end(), [](const SnapshotEntry &e) {
 		return e.fade_target <= 0.0f && e.fade <= 0.0f;
@@ -1158,6 +1228,15 @@ void WaveGraphMixer::apply_settings(const Ref<WaveGraphMixSettings> &p_settings)
 	for (int64_t i = 0; i < vca_names.size(); i++) {
 		set_vca(String(vca_names[i]), file_vcas[vca_names[i]]);
 	}
+
+	// Accessibility: dialogue categories, then the startup profile and
+	// listener settings (a game's options menu changes them later).
+	set_accessibility_dialogue_categories(p_settings->get_accessibility_dialogue_categories());
+	a11y_amount = std::max(0.0f, std::min(1.0f, p_settings->get_accessibility_amount()));
+	a11y_mono = p_settings->get_accessibility_mono();
+	a11y_mono_law_db = p_settings->get_accessibility_mono_law_db();
+	a11y_balance = std::max(-1.0f, std::min(1.0f, p_settings->get_accessibility_balance()));
+	set_accessibility_profile(p_settings->get_accessibility_profile(), 0.0f);
 
 	hdr_window_db = p_settings->get_hdr_window_db();
 	hdr_ratio = p_settings->get_hdr_ratio();
@@ -1199,4 +1278,270 @@ bool WaveGraphMixer::apply_project_settings() {
 		callable_mp(this, &WaveGraphMixer::_ensure_hooked).call_deferred();
 	}
 	return true;
+}
+
+// --- Accessibility ---------------------------------------------------------------
+
+namespace {
+
+Dictionary a11y_dict(const wg_accessibility_params &p) {
+	Dictionary d;
+	d["low_shelf_hz"] = p.low_shelf_hz;
+	d["low_shelf_db"] = p.low_shelf_db;
+	d["peak1_hz"] = p.peak1_hz;
+	d["peak1_db"] = p.peak1_db;
+	d["peak1_q"] = p.peak1_q;
+	d["peak2_hz"] = p.peak2_hz;
+	d["peak2_db"] = p.peak2_db;
+	d["peak2_q"] = p.peak2_q;
+	d["high_shelf_hz"] = p.high_shelf_hz;
+	d["high_shelf_db"] = p.high_shelf_db;
+	d["comp_threshold_db"] = p.comp_threshold_db;
+	d["comp_ratio"] = p.comp_ratio;
+	d["comp_attack_ms"] = p.comp_attack_ms;
+	d["comp_release_ms"] = p.comp_release_ms;
+	d["comp_makeup_db"] = p.comp_makeup_db;
+	d["limiter"] = p.limiter;
+	d["limiter_ceiling_db"] = p.limiter_ceiling_db;
+	d["dialogue_db"] = p.dialogue_db;
+	d["others_db"] = p.others_db;
+	d["mono"] = p.mono;
+	d["mono_law_db"] = p.mono_law_db;
+	d["balance"] = p.balance;
+	return d;
+}
+
+// "" and "off" are the same: nothing.
+int32_t a11y_find(const String &p_profile) {
+	if (p_profile.is_empty()) {
+		return 0;
+	}
+	return wgapi.wg_accessibility_profile_find(p_profile.utf8().get_data());
+}
+
+} // namespace
+
+void WaveGraphMixer::set_accessibility_profile(const String &p_profile, float p_fade_ms) {
+	const int32_t id = a11y_find(p_profile);
+	ERR_FAIL_COND_MSG(id < 0, String("Unknown accessibility profile: ") + p_profile + String(" (see get_accessibility_profiles())."));
+	a11y_profile = id == 0 ? String() : String(wgapi.wg_accessibility_profile_id(id));
+	const float rate = fade_rate(p_fade_ms);
+	bool found = false;
+	for (A11yLayer &l : a11y_layers) {
+		if (l.profile == id && id != 0) {
+			l.fade_target = 1.0f;
+			l.fade_rate = rate;
+			found = true;
+		} else {
+			l.fade_target = 0.0f;
+			l.fade_rate = rate;
+		}
+	}
+	if (!found && id != 0) {
+		A11yLayer l;
+		l.profile = id;
+		l.fade = 0.0f;
+		l.fade_target = 1.0f;
+		l.fade_rate = rate;
+		a11y_layers.push_back(l);
+	}
+	_ensure_hooked();
+}
+
+void WaveGraphMixer::set_accessibility_amount(float p_amount) {
+	a11y_amount = std::max(0.0f, std::min(1.0f, p_amount));
+	_ensure_hooked();
+}
+
+void WaveGraphMixer::set_accessibility_mono(bool p_mono) {
+	a11y_mono = p_mono;
+	_ensure_hooked();
+}
+
+void WaveGraphMixer::set_accessibility_mono_law_db(float p_db) {
+	a11y_mono_law_db = std::max(-6.0f, std::min(0.0f, p_db));
+}
+
+void WaveGraphMixer::set_accessibility_balance(float p_balance) {
+	a11y_balance = std::max(-1.0f, std::min(1.0f, p_balance));
+	_ensure_hooked();
+}
+
+void WaveGraphMixer::set_accessibility_bus(const String &p_bus) {
+	if (p_bus == a11y_bus) {
+		return;
+	}
+	const bool was = a11y_active;
+	_a11y_detach();
+	a11y_bus = p_bus;
+	if (was) {
+		_a11y_attach();
+	}
+}
+
+void WaveGraphMixer::set_accessibility_dialogue_categories(const PackedStringArray &p_names) {
+	Array a;
+	for (const String &s : p_names) {
+		if (!s.is_empty()) {
+			a.push_back(s);
+		}
+	}
+	if (a.is_empty()) {
+		a.push_back(String("dialogue"));
+	}
+	wgapi.wg_accessibility_set_dialogue_categories(wgb::encode(a).c_str());
+}
+
+PackedStringArray WaveGraphMixer::get_accessibility_dialogue_categories() const {
+	wgb::Text t;
+	wgapi.wg_accessibility_dialogue_categories(t.get());
+	return PackedStringArray(Array(wgb::decode(t.c_str())));
+}
+
+Array WaveGraphMixer::get_accessibility_profiles() const {
+	wgb::Text t;
+	wgapi.wg_accessibility_profiles(t.get());
+	return wgb::decode(t.c_str());
+}
+
+Ref<WaveGraphMixSnapshot> WaveGraphMixer::get_accessibility_snapshot(const String &p_profile) {
+	const int32_t id = a11y_find(p_profile);
+	ERR_FAIL_COND_V_MSG(id < 0, Ref<WaveGraphMixSnapshot>(), String("Unknown accessibility profile: ") + p_profile);
+	const String key = String(wgapi.wg_accessibility_profile_id(id));
+	auto it = a11y_snapshots.find(key);
+	if (it != a11y_snapshots.end()) {
+		return it->second;
+	}
+	Ref<WaveGraphMixSnapshot> s;
+	s.instantiate();
+	s->set_accessibility_profile(id == 0 ? String() : key);
+	s->set_name(String(wgapi.wg_accessibility_profile_name(id)));
+	a11y_snapshots[key] = s;
+	return s;
+}
+
+Dictionary WaveGraphMixer::get_accessibility_params() const {
+	Dictionary d = a11y_dict(a11y_params);
+	d["active"] = a11y_active;
+	return d;
+}
+
+Dictionary WaveGraphMixer::get_accessibility_meter() const {
+	wg_accessibility_meter m = {};
+	m.struct_size = sizeof(m);
+	wg_accessibility *stage = wgb::a11y_stage();
+	if (stage) {
+		wgapi.wg_accessibility_meter_get(stage, &m);
+	}
+	Dictionary d;
+	d["correlation"] = m.correlation;
+	d["fold_db"] = m.fold_db;
+	d["input_db"] = stage ? m.input_db : -200.0f;
+	d["input_peak_db"] = stage ? m.input_peak_db : -200.0f;
+	d["output_peak_db"] = stage ? m.output_peak_db : -200.0f;
+	d["gain_reduction_db"] = m.gain_reduction_db;
+	d["transition"] = stage ? m.transition : 1.0f;
+	d["active"] = a11y_active;
+	return d;
+}
+
+void WaveGraphMixer::_a11y_attach() {
+	AudioServer *as = AudioServer::get_singleton();
+	if (!wgb::a11y_stage()) {
+		wgb::set_a11y_stage(wgapi.wg_accessibility_create(as ? double(as->get_mix_rate()) : 48000.0));
+	}
+	const int32_t bus = as ? as->get_bus_index(a11y_bus) : -1;
+	if (bus < 0) {
+		UtilityFunctions::push_warning(String("WaveGraphMixer: accessibility bus not found: ") + a11y_bus);
+		return;
+	}
+	if (a11y_effect.is_null()) {
+		Ref<AudioEffectWaveGraphAccessibility> fx;
+		fx.instantiate();
+		a11y_effect = fx;
+	}
+	for (int32_t i = 0; i < as->get_bus_effect_count(bus); i++) {
+		if (Ref<Resource>(as->get_bus_effect(bus, i)) == a11y_effect) {
+			a11y_active = true;
+			return;
+		}
+	}
+	as->add_bus_effect(bus, a11y_effect, -1);
+	a11y_active = true;
+}
+
+void WaveGraphMixer::_a11y_detach() {
+	AudioServer *as = AudioServer::get_singleton();
+	if (as && a11y_effect.is_valid()) {
+		for (int32_t b = 0; b < as->get_bus_count(); b++) {
+			for (int32_t i = as->get_bus_effect_count(b) - 1; i >= 0; i--) {
+				if (Ref<Resource>(as->get_bus_effect(b, i)) == a11y_effect) {
+					as->remove_bus_effect(b, i);
+				}
+			}
+		}
+	}
+	if (a11y_categories_on && wgb::runtime_loaded()) {
+		wgapi.wg_accessibility_clear_categories();
+	}
+	a11y_categories_on = false;
+	a11y_active = false;
+	if (wg_accessibility *stage = wgb::a11y_stage()) {
+		wgapi.wg_accessibility_reset(stage); // nothing carries over to the next attach
+	}
+}
+
+void WaveGraphMixer::_update_accessibility(float p_delta) {
+	for (A11yLayer &l : a11y_layers) {
+		l.fade = approach(l.fade, l.fade_target, l.fade_rate, p_delta);
+	}
+	a11y_layers.erase(std::remove_if(a11y_layers.begin(), a11y_layers.end(), [](const A11yLayer &l) {
+		return l.fade_target <= 0.0f && l.fade <= 0.0f;
+	}),
+			a11y_layers.end());
+
+	// Layers: snapshots that name a profile (lowest priority first), then the
+	// player's choice on top.
+	std::vector<int32_t> profiles;
+	std::vector<float> weights;
+	for (const SnapshotEntry *e : _ordered()) {
+		const String name = e->snapshot.is_valid() ? e->snapshot->get_accessibility_profile() : String();
+		const int32_t id = a11y_find(name);
+		if (id > 0 && e->weight() > 0.0f) {
+			profiles.push_back(id);
+			weights.push_back(e->weight());
+		}
+	}
+	for (const A11yLayer &l : a11y_layers) {
+		if (l.fade > 0.0f) {
+			profiles.push_back(l.profile);
+			weights.push_back(l.fade * a11y_amount);
+		}
+	}
+	wg_accessibility_params base = {};
+	base.struct_size = sizeof(base);
+	wgapi.wg_accessibility_default_params(&base);
+	base.mono = a11y_mono ? 1.0f : 0.0f;
+	base.mono_law_db = a11y_mono_law_db;
+	base.balance = a11y_balance;
+	wg_accessibility_params p = {};
+	p.struct_size = sizeof(p);
+	wgapi.wg_accessibility_blend(&base, profiles.empty() ? nullptr : profiles.data(), weights.empty() ? nullptr : weights.data(), int32_t(profiles.size()), &p);
+	a11y_params = p;
+
+	const bool wanted = !profiles.empty() || a11y_mono || a11y_balance != 0.0f;
+	if (!a11y_active && !wanted) {
+		return; // never used: no stage, no effect, buses untouched
+	}
+	if (!a11y_active) {
+		_a11y_attach();
+	}
+	if (wg_accessibility *stage = wgb::a11y_stage()) {
+		// The layers fade per frame; the stage smooths each frame's step.
+		wgapi.wg_accessibility_set(stage, &p, 50.0f);
+	}
+	if (p.dialogue_db != 0.0f || p.others_db != 0.0f || a11y_categories_on) {
+		wgapi.wg_accessibility_apply_categories(p.dialogue_db, p.others_db);
+		a11y_categories_on = p.dialogue_db != 0.0f || p.others_db != 0.0f;
+	}
 }

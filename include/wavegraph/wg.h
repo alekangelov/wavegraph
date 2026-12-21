@@ -1556,6 +1556,111 @@ WG_API int32_t wg_graph_flattened_text(wg_graph *graph, wg_text *r_text);
 WG_API int32_t wg_graph_variant_text(wg_graph *parent, const char *parent_path, wg_text *r_text);
 
 /* ------------------------------------------------------------------------ */
+/* Accessibility: mono fold, balance and hearing profiles (docs:
+ * accessibility.md, mixing.md "Accessibility"). These functions are
+ * additions to API version 1.
+ *
+ * A wg_accessibility is a stereo output stage for the master (or any bus):
+ * - mono fold: L and R summed with a level-preserving law (mono_law_db -3:
+ *   power, the default; -6: amplitude) into both channels, blended by mono
+ *   (0-1), so a player with one ear or one speaker hears everything;
+ * - balance (-1 left only .. +1 right only) for single-sided hearing loss:
+ *   the other side is attenuated, nothing is boosted;
+ * - a four-band EQ (low shelf, two peaks, high shelf), a soft-knee
+ *   compressor and a safety limiter (instant attack, 80 ms release);
+ * - a meter on its input: L/R correlation and the level change the fold
+ *   makes (negative: content that cancels in mono).
+ * The built-in hearing profiles (WG_A11Y_*) are parameter sets; a host
+ * blends them like snapshots (wg_accessibility_blend: layers lowest
+ * priority first, each interpolating toward its profile by its weight) and
+ * hands the result to the stage with wg_accessibility_set, which ramps to it
+ * on the audio thread (raised cosine, filters recomputed every 32 frames,
+ * gains per sample): switching never clicks. The category half of a profile
+ * (dialogue up, the rest down) goes through the voice registry:
+ * wg_accessibility_apply_categories, every frame while it fades. A stage
+ * whose parameters are neutral passes audio through bit for bit. */
+
+enum {
+	WG_A11Y_OFF = 0,
+	WG_A11Y_MILD_HF_LOSS = 1, /* "mild_hf_loss" */
+	WG_A11Y_MODERATE_HF_LOSS = 2, /* "moderate_hf_loss" */
+	WG_A11Y_LOW_FREQUENCY_LOSS = 3, /* "low_frequency_loss" */
+	WG_A11Y_TINNITUS = 4, /* "tinnitus": reduced 3-8 kHz harshness */
+	WG_A11Y_DIALOGUE_CLARITY = 5, /* "dialogue_clarity" */
+	WG_A11Y_NIGHT_MODE = 6, /* "night_mode": reduced dynamics */
+	WG_A11Y_PROFILE_COUNT = 7,
+};
+
+typedef struct wg_accessibility wg_accessibility;
+
+/* Every parameter of the stage (wg_accessibility_default_params: neutral). */
+typedef struct wg_accessibility_params {
+	uint32_t struct_size; /* sizeof(wg_accessibility_params) */
+	float low_shelf_hz, low_shelf_db;
+	float peak1_hz, peak1_db, peak1_q;
+	float peak2_hz, peak2_db, peak2_q;
+	float high_shelf_hz, high_shelf_db; /* 0 dB bands are bypassed */
+	float comp_threshold_db, comp_ratio, comp_attack_ms, comp_release_ms, comp_makeup_db; /* ratio 1: off */
+	float limiter; /* 0 off .. 1 on */
+	float limiter_ceiling_db;
+	float dialogue_db, others_db; /* category levels (wg_accessibility_apply_categories) */
+	float mono; /* 0 stereo .. 1 folded to mono */
+	float mono_law_db; /* -3 (default) .. -6 */
+	float balance; /* -1 .. +1 */
+} wg_accessibility_params;
+
+typedef struct wg_accessibility_meter {
+	uint32_t struct_size; /* sizeof(wg_accessibility_meter) */
+	float correlation; /* input L/R, -1..1 over ~300 ms; 0 in silence */
+	float fold_db; /* mono power vs stereo power at the law in use; < 0: cancels */
+	float input_db; /* input RMS over ~300 ms */
+	float input_peak_db; /* since the previous read */
+	float output_peak_db;
+	float gain_reduction_db; /* compressor + limiter now, <= 0 */
+	float transition; /* 0..1 progress of the parameter ramp */
+} wg_accessibility_meter;
+
+WG_API int32_t wg_accessibility_profile_count(void);
+/* Static id ("mild_hf_loss") and display name; NULL when out of range. */
+WG_API const char *wg_accessibility_profile_id(int32_t profile);
+WG_API const char *wg_accessibility_profile_name(int32_t profile);
+/* By id or display name, any case ("none" is off); -1 when unknown. */
+WG_API int32_t wg_accessibility_profile_find(const char *id);
+/* [{"id","name","description","params":{...}}, ...] */
+WG_API void wg_accessibility_profiles(wg_text *r_json);
+WG_API void wg_accessibility_default_params(wg_accessibility_params *r_params);
+/* A profile at amount (0-1), keeping base's mono, law and balance (base
+ * NULL: neutral). */
+WG_API int32_t wg_accessibility_profile_params(int32_t profile, float amount, const wg_accessibility_params *base, wg_accessibility_params *r_params);
+/* The snapshot model over profiles (see above). base NULL: neutral. */
+WG_API int32_t wg_accessibility_blend(const wg_accessibility_params *base, const int32_t *profiles, const float *weights, int32_t count, wg_accessibility_params *r_params);
+/* The EQ's response at hz (dB) for a sample rate. */
+WG_API float wg_accessibility_response_db(const wg_accessibility_params *params, double rate, float hz);
+
+/* Main thread. */
+WG_API wg_accessibility *wg_accessibility_create(double rate);
+WG_API void wg_accessibility_destroy(wg_accessibility *stage);
+/* Clears filter and dynamics state at the next process (parameters jump). */
+WG_API void wg_accessibility_reset(wg_accessibility *stage);
+/* One writer thread (not the audio thread); lock-free. ramp_ms 0: jump. */
+WG_API int32_t wg_accessibility_set(wg_accessibility *stage, const wg_accessibility_params *params, float ramp_ms);
+WG_API int32_t wg_accessibility_get(const wg_accessibility *stage, wg_accessibility_params *r_params);
+/* AUDIO THREAD. Interleaved stereo, in place. Returns frames. */
+WG_API int32_t wg_accessibility_process(wg_accessibility *stage, float *stereo, int32_t frames);
+/* Any thread. */
+WG_API int32_t wg_accessibility_meter_get(wg_accessibility *stage, wg_accessibility_meter *r_meter);
+
+/* Category levels (process-wide, main thread): names_json is a JSON array
+ * of the categories that count as dialogue (default ["dialogue"]). */
+WG_API int32_t wg_accessibility_set_dialogue_categories(const char *names_json);
+WG_API void wg_accessibility_dialogue_categories(wg_text *r_json);
+/* Dialogue categories get dialogue_db, every other category (and voices
+ * without one) others_db; each voice ramps the change across a callback. */
+WG_API void wg_accessibility_apply_categories(float dialogue_db, float others_db);
+WG_API float wg_accessibility_category_gain_db(const char *category);
+WG_API void wg_accessibility_clear_categories(void);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
@@ -1737,6 +1842,27 @@ WG_API int32_t wg_graph_variant_text(wg_graph *parent, const char *parent_path, 
 	X(float, wg_vca_bus_offset_db, (const char *, int32_t *)) \
 	X(float, wg_vca_category_gain, (const char *)) \
 	X(void, wg_vca_list, (wg_text *)) \
+	X(int32_t, wg_accessibility_profile_count, (void)) \
+	X(const char *, wg_accessibility_profile_id, (int32_t)) \
+	X(const char *, wg_accessibility_profile_name, (int32_t)) \
+	X(int32_t, wg_accessibility_profile_find, (const char *)) \
+	X(void, wg_accessibility_profiles, (wg_text *)) \
+	X(void, wg_accessibility_default_params, (wg_accessibility_params *)) \
+	X(int32_t, wg_accessibility_profile_params, (int32_t, float, const wg_accessibility_params *, wg_accessibility_params *)) \
+	X(int32_t, wg_accessibility_blend, (const wg_accessibility_params *, const int32_t *, const float *, int32_t, wg_accessibility_params *)) \
+	X(float, wg_accessibility_response_db, (const wg_accessibility_params *, double, float)) \
+	X(wg_accessibility *, wg_accessibility_create, (double)) \
+	X(void, wg_accessibility_destroy, (wg_accessibility *)) \
+	X(void, wg_accessibility_reset, (wg_accessibility *)) \
+	X(int32_t, wg_accessibility_set, (wg_accessibility *, const wg_accessibility_params *, float)) \
+	X(int32_t, wg_accessibility_get, (const wg_accessibility *, wg_accessibility_params *)) \
+	X(int32_t, wg_accessibility_process, (wg_accessibility *, float *, int32_t)) \
+	X(int32_t, wg_accessibility_meter_get, (wg_accessibility *, wg_accessibility_meter *)) \
+	X(int32_t, wg_accessibility_set_dialogue_categories, (const char *)) \
+	X(void, wg_accessibility_dialogue_categories, (wg_text *)) \
+	X(void, wg_accessibility_apply_categories, (float, float)) \
+	X(float, wg_accessibility_category_gain_db, (const char *)) \
+	X(void, wg_accessibility_clear_categories, (void)) \
 	X(void, wg_alloc_stats_get, (wg_alloc_stats *)) \
 	X(void, wg_alloc_set_budget, (int32_t, int64_t)) \
 	X(void, wg_alloc_stats_reset_peaks, (void)) \

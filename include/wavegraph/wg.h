@@ -48,7 +48,11 @@ extern "C" {
 
 #define WG_API_VERSION 1
 
-#if defined(_WIN32)
+#if defined(WG_RUNTIME_STATIC)
+/* The runtime linked as a static library (iOS, Web, consoles; docs:
+ * platforms.md): define WG_RUNTIME_STATIC when building and including. */
+#define WG_API
+#elif defined(_WIN32)
 #if defined(WG_RUNTIME_BUILD)
 #define WG_API __declspec(dllexport)
 #else
@@ -1000,11 +1004,309 @@ WG_API void wg_resource_resolve(const char *path, wg_text *r_path);
 WG_API wg_clip *wg_clip_load_file(const char *path, double mix_rate, wg_text *r_error, int32_t *r_missing);
 
 /* ------------------------------------------------------------------------ */
+/* Platforms (docs: platforms.md). These functions are additions to API
+ * version 1. A runtime built without threads (Web without pthreads, or
+ * -DWG_RUNTIME_THREADS=OFF) has no streaming I/O thread: the host calls
+ * wg_stream_pump once per frame on its main thread, never on the audio
+ * thread. Builds with the thread may call it too (it then does nothing
+ * the thread wouldn't have done). */
+
+/* 1 when the runtime runs its own streaming I/O thread, 0 when the host pumps. */
+WG_API int32_t wg_runtime_threads(void);
+/* One pass of streaming I/O on the caller's thread. Returns 1 when it read
+ * anything. Main thread (any thread but the audio thread). */
+WG_API int32_t wg_stream_pump(void);
+/* Static text naming the build: "<os>-<cpu> <simd> <threads|nothreads>
+ * <shared|static>", e.g. "android-arm64 neon threads shared". */
+WG_API const char *wg_platform_string(void);
+
+/* ------------------------------------------------------------------------ */
+/* Object audio, binaural and ambisonics (docs: objects.md). These functions
+ * are additions to API version 1.
+ *
+ * - Binaural: HRTF rendering for headphones on every platform (the built-in
+ *   MIT KEMAR set, interpolated between its 710 measured directions;
+ *   partitioned convolution; near-field and air-absorption cues). Latency:
+ *   64 frames.
+ * - Ambisonics: first to third order beds, AmbiX (ACN channel order, SN3D):
+ *   encode, rotate with the listener, decode to any speaker layout (AllRAD)
+ *   or to binaural; AmbiX clips.
+ * - Object scenes: a mix split into a bed (a layout up to 7.1.4) and
+ *   objects (mono, with position, size and gain). Object sources become
+ *   objects while the budget allows (picked by priority, then audibility);
+ *   the rest fold into the bed at their position with a 10 ms crossfade, so
+ *   nothing clicks. A scene renders to the bed + objects (for an object
+ *   renderer or an ADM export), to any speaker layout, or to binaural.
+ * - Object outputs: Windows spatial audio (ISpatialAudioClient: static bed
+ *   channels plus dynamic objects, working with whatever spatial format the
+ *   user picked in Windows: Windows Sonic for Headphones, or Dolby Atmos for
+ *   Headphones / Home Theater and DTS when installed) on its own output
+ *   thread that pulls the scene, recovering from device and format changes;
+ *   or a null output (same thread and hand-off, no sound) for tests.
+ * - ADM BWF export of a scene (ITU-R BS.2076 in a Broadcast Wave file: axml
+ *   and chna chunks).
+ * Conventions as in "Spatial" (azimuth + right, elevation + up, degrees).
+ * Functions marked AUDIO THREAD never allocate, lock or log. */
+
+#define WG_TARGET_BINAURAL 100 /* a render target besides WG_LAYOUT_* */
+#define WG_AMBI_MAX_ORDER 3
+#define WG_AMBI_MAX_CHANNELS 16
+
+/* Binaural rendering of one source. */
+typedef struct wg_binaural wg_binaural;
+
+typedef struct wg_binaural_params {
+	uint32_t struct_size; /* sizeof(wg_binaural_params) */
+	float azimuth;
+	float elevation;
+	float distance; /* metres from the head; 0: far (no near-field or air cues) */
+	float spread; /* 0-1: towards a wide, unlocalized image */
+	float gain; /* linear */
+	float air; /* air absorption (0 off, 1 normal) */
+	float width; /* stereo input: degrees between L and R (0: the mono mix) */
+} wg_binaural_params;
+
+/* Main thread (the first call at a rate prepares the HRTF set, about 1 ms). */
+WG_API wg_binaural *wg_binaural_create(double rate);
+WG_API void wg_binaural_destroy(wg_binaural *binaural);
+WG_API void wg_binaural_reset(wg_binaural *binaural);
+WG_API int32_t wg_binaural_latency(const wg_binaural *binaural);
+/* AUDIO THREAD. Mono (channels 1) or stereo (2) interleaved in, stereo out;
+ * add: 1 adds into out, 0 overwrites. Direction and spread apply per
+ * 64-frame block with a crossfade; gain and distance ramp across the call.
+ * Returns frames. */
+WG_API int32_t wg_binaural_process(wg_binaural *binaural, const float *in, int32_t channels, int32_t frames, const wg_binaural_params *params, float *out, int32_t add);
+/* AUDIO THREAD. Renders a voice and places it binaurally (overwrites out,
+ * zero after the voice ends). Returns the frames the voice rendered. */
+WG_API int32_t wg_voice_mix_binaural(wg_voice *voice, float *out, int32_t frames, float rate_scale, const wg_binaural_params *params, wg_binaural *binaural);
+/* The HRTF set: {"name", "credit", "directions", "elevation_min",
+ * "elevation_max", "taps_44100", "licence"}. */
+WG_API void wg_hrtf_info(wg_text *r_json);
+
+/* Ambisonics. Channels per order: (order + 1)^2. */
+WG_API int32_t wg_ambi_channels(int32_t order);
+/* Encoding gains (ACN/SN3D) for a direction. Returns the channel count. */
+WG_API int32_t wg_ambi_encode_gains(int32_t order, float azimuth, float elevation, float *r_gains, int32_t max);
+
+typedef struct wg_ambi_encoder {
+	float gains[WG_AMBI_MAX_CHANNELS];
+	int32_t primed;
+} wg_ambi_encoder; /* zero it before the first call */
+
+/* AUDIO THREAD. Adds a mono source at a direction into a bed (interleaved,
+ * wg_ambi_channels(order) per frame); gains ramp across the call; spread
+ * (0-1) lowers the higher orders. Returns the channel count. */
+WG_API int32_t wg_ambi_encode(const float *mono, int32_t frames, int32_t order, float azimuth, float elevation, float spread, float gain, wg_ambi_encoder *state, float *bed);
+/* The rotation (channels x channels, row-major) that turns a bed into the
+ * frame of a listener with this yaw (+ right), pitch (+ up), roll (+ right
+ * ear down), degrees; or with this basis (the listener's right, up and back
+ * axes in world space, Godot's y up). Main thread. Returns the count. */
+WG_API int32_t wg_ambi_rotation(int32_t order, float yaw, float pitch, float roll, float *r_matrix, int32_t max);
+WG_API int32_t wg_ambi_rotation_basis(int32_t order, const float basis[3][3], float *r_matrix, int32_t max);
+/* The AllRAD decoder (layout channels x channels, row-major; max-rE,
+ * unit power on average). Returns the count (0: bad order or layout). */
+WG_API int32_t wg_ambi_decoder_matrix(int32_t order, int32_t layout, float *r_matrix, int32_t max);
+
+/* An AmbiX clip (4, 9 or 16 channels, ACN/SN3D), resampled to a rate at
+ * load. Reference counted. */
+typedef struct wg_ambi_clip wg_ambi_clip;
+WG_API wg_ambi_clip *wg_ambix_load(const char *path, double rate, wg_text *r_error);
+WG_API wg_ambi_clip *wg_ambix_from_samples(const float *samples, int64_t frames, int32_t channels, double from_rate, double rate, wg_text *r_error);
+WG_API void wg_ambi_clip_release(wg_ambi_clip *clip);
+/* Order, frames and rate (any pointer may be NULL). WG_OK or WG_ERR_INVALID. */
+WG_API int32_t wg_ambi_clip_info(const wg_ambi_clip *clip, int32_t *r_order, int64_t *r_frames, double *r_rate);
+
+/* An ambisonic bed renderer: rotates with the listener and decodes to a
+ * layout or WG_TARGET_BINAURAL; can play an AmbiX clip. */
+typedef struct wg_ambi_bed wg_ambi_bed;
+WG_API wg_ambi_bed *wg_ambi_bed_create(int32_t order, int32_t target, double rate);
+WG_API void wg_ambi_bed_destroy(wg_ambi_bed *bed);
+/* Output channels: the layout's, or 2 for binaural. */
+WG_API int32_t wg_ambi_bed_out_channels(const wg_ambi_bed *bed);
+/* Main thread: the listener's orientation (applied with a ramp over the
+ * next call). */
+WG_API int32_t wg_ambi_bed_set_rotation(wg_ambi_bed *bed, float yaw, float pitch, float roll);
+WG_API int32_t wg_ambi_bed_set_listener(wg_ambi_bed *bed, const float basis[3][3]);
+WG_API void wg_ambi_bed_set_gain(wg_ambi_bed *bed, float gain);
+/* Main thread: the clip wg_ambi_bed_play plays (retained; NULL stops),
+ * from its start, looping or not. Its order must not exceed the bed's
+ * (lower orders play with the rest zero). */
+WG_API int32_t wg_ambi_bed_set_clip(wg_ambi_bed *bed, wg_ambi_clip *clip, int32_t loop);
+/* AUDIO THREAD. Decodes a bed in (interleaved, the bed's channels) into out
+ * (overwritten). Returns frames. */
+WG_API int32_t wg_ambi_bed_process(wg_ambi_bed *bed, const float *in, int32_t frames, float *out);
+/* AUDIO THREAD. Plays the clip into out (overwritten; silence without one).
+ * Returns the frames of clip played (fewer: it ended). */
+WG_API int32_t wg_ambi_bed_play(wg_ambi_bed *bed, float *out, int32_t frames);
+
+/* Object scenes. */
+typedef struct wg_scene wg_scene;
+
+enum {
+	WG_SOURCE_BED = 0, /* panned into the bed (wg_pan modes) */
+	WG_SOURCE_OBJECT = 1, /* an object while the budget allows */
+};
+
+typedef struct wg_scene_desc {
+	uint32_t struct_size; /* sizeof(wg_scene_desc) */
+	int32_t bed_layout; /* WG_LAYOUT_* (7.1.4 for object renderers) */
+	int32_t max_objects; /* object slots, 0-128 (the budget can be lower) */
+	int32_t max_frames; /* the largest render call */
+	double rate;
+} wg_scene_desc;
+
+typedef struct wg_object_params {
+	uint32_t struct_size; /* sizeof(wg_object_params) */
+	float azimuth; /* listener-relative */
+	float elevation;
+	float distance; /* metres (0: unknown) */
+	float spread; /* 0-1: the object's size */
+	float gain; /* linear */
+	int32_t priority; /* higher first when objects are scarce */
+	int32_t pan_mode; /* bed sources: WG_PAN_BED or WG_PAN_POSITION */
+	float width; /* bed sources: degrees between L and R */
+	float lfe; /* bed sources: LFE send */
+} wg_object_params;
+
+typedef struct wg_object_slot {
+	int32_t source; /* 0: free */
+	float azimuth;
+	float elevation;
+	float distance;
+	float spread;
+	float level; /* RMS of the last render */
+	const float *samples; /* mono, the frames of the last render */
+} wg_object_slot;
+
+/* Renders up to frames stereo frames; returns how many (fewer: ended). */
+typedef int32_t (*wg_render_fn)(void *user, float *stereo, int32_t frames);
+
+WG_API wg_scene *wg_scene_create(const wg_scene_desc *desc);
+/* Close its outputs first. */
+WG_API void wg_scene_destroy(wg_scene *scene);
+/* Main thread. A source the scene pulls on its render thread; the voice (or
+ * user) must stay valid until wg_scene_collect returns its id. Returns the
+ * id (1-256), 0 when full. */
+WG_API int32_t wg_scene_add_voice(wg_scene *scene, wg_voice *voice, int32_t kind);
+WG_API int32_t wg_scene_add_source(wg_scene *scene, int32_t kind, wg_render_fn render, void *user);
+WG_API int32_t wg_scene_set(wg_scene *scene, int32_t id, const wg_object_params *params);
+/* Fades the source out (10 ms), then it is finished. */
+WG_API int32_t wg_scene_remove(wg_scene *scene, int32_t id);
+/* Main thread: ids of finished sources (removed or ended), freed for reuse. */
+WG_API int32_t wg_scene_collect(wg_scene *scene, int32_t *r_ids, int32_t max);
+/* The object budget (0..max_objects); outputs set it from the platform. */
+WG_API void wg_scene_set_budget(wg_scene *scene, int32_t budget);
+/* 1 while the source plays as an object (not folded into the bed). */
+WG_API int32_t wg_scene_is_object(const wg_scene *scene, int32_t id);
+/* AUDIO THREAD (the scene's render thread; not while an output pulls it).
+ * Renders frames (<= max_frames) into the bed and the slots. */
+WG_API int32_t wg_scene_render(wg_scene *scene, int32_t frames);
+/* AUDIO THREAD. Renders and mixes into a layout or WG_TARGET_BINAURAL
+ * (interleaved, overwritten). Returns the output channels. */
+WG_API int32_t wg_scene_render_to(wg_scene *scene, int32_t frames, int32_t target, float *out);
+/* After a render: the bed (interleaved; r_channels may be NULL) and slots. */
+WG_API const float *wg_scene_bed(const wg_scene *scene, int32_t *r_channels);
+WG_API int32_t wg_scene_slot_count(const wg_scene *scene);
+WG_API int32_t wg_scene_slot(const wg_scene *scene, int32_t index, wg_object_slot *r_slot);
+/* {"sources", "objects", "folded", "budget", "bed_layout", "bed_level": [...]} */
+WG_API void wg_scene_stats(const wg_scene *scene, wg_text *r_json);
+/* Main thread: renders seconds offline (the scene must not be playing on
+ * an output) and writes an ADM BWF file (24-bit, or 32-bit float when
+ * float32): the bed and one object per slot that sounded. r_result:
+ * {"path", "frames", "tracks", "objects"} or the error. */
+WG_API int32_t wg_scene_export_adm(wg_scene *scene, double seconds, const char *path, int32_t float32, wg_text *r_result);
+/* Parses an ADM BWF file: {"rate", "channels", "bits", "frames", "chna_tracks",
+ * "programme", "xml_well_formed", "bext", "direct_speakers", "speaker_labels",
+ * "objects": [{"name", "blocks", "azimuth", "elevation", "width"}]}. */
+WG_API int32_t wg_adm_inspect(const char *path, wg_text *r_json);
+
+/* Object outputs: a device that pulls a scene on its own thread. */
+enum {
+	WG_DEVICE_NULL = 0, /* no sound: same thread and hand-off, keeps a capture */
+	WG_DEVICE_WINDOWS_SPATIAL = 1,
+};
+
+typedef struct wg_object_output wg_object_output;
+
+typedef struct wg_object_output_desc {
+	uint32_t struct_size; /* sizeof(wg_object_output_desc) */
+	int32_t device; /* WG_DEVICE_* */
+	int32_t silent; /* 1: write silence to the device (tests) */
+	double null_rate; /* null device: its rate (0: 48000) */
+	int32_t null_period; /* frames per period (0: 480) */
+	int32_t null_realtime; /* 1: paced like a device; 0: as fast as it runs */
+	int32_t null_objects; /* the dynamic objects it offers (0: 16) */
+	double capture_seconds; /* null device: keep this much in memory */
+} wg_object_output_desc;
+
+/* Opens and starts the device; the scene must outlive it. NULL with the
+ * reason (e.g. spatial audio turned off in Windows) in r_error. */
+WG_API wg_object_output *wg_object_output_open(wg_scene *scene, const wg_object_output_desc *desc, wg_text *r_error);
+WG_API void wg_object_output_close(wg_object_output *output);
+/* {"kind", "name", "state", "error", "rate", "period", "bed_layout",
+ * "native_mask", "max_objects", "available_objects", "active_objects",
+ * "periods", "recoveries", "underruns", "cpu_ms_max"} */
+WG_API void wg_object_output_info(const wg_object_output *output, wg_text *r_json);
+/* Without opening a stream: is the device there, with what format, native
+ * channels and object count (same JSON). 1 when available. */
+WG_API int32_t wg_object_output_probe(int32_t device, wg_text *r_json);
+/* Null device: writes what it captured as ADM BWF. */
+WG_API int32_t wg_object_output_export_adm(const wg_object_output *output, const char *path, wg_text *r_result);
+
+/* ------------------------------------------------------------------------ */
 /* Every exported function, for hosts that load the library at run time:
  *   #define X(ret, name, args) ret (*name) args;
  *   struct { WG_API_FUNCTIONS(X) } api;
  * and resolve each name with GetProcAddress / dlsym. */
 #define WG_API_FUNCTIONS(X) \
+	X(wg_binaural *, wg_binaural_create, (double)) \
+	X(void, wg_binaural_destroy, (wg_binaural *)) \
+	X(void, wg_binaural_reset, (wg_binaural *)) \
+	X(int32_t, wg_binaural_latency, (const wg_binaural *)) \
+	X(int32_t, wg_binaural_process, (wg_binaural *, const float *, int32_t, int32_t, const wg_binaural_params *, float *, int32_t)) \
+	X(int32_t, wg_voice_mix_binaural, (wg_voice *, float *, int32_t, float, const wg_binaural_params *, wg_binaural *)) \
+	X(void, wg_hrtf_info, (wg_text *)) \
+	X(int32_t, wg_ambi_channels, (int32_t)) \
+	X(int32_t, wg_ambi_encode_gains, (int32_t, float, float, float *, int32_t)) \
+	X(int32_t, wg_ambi_encode, (const float *, int32_t, int32_t, float, float, float, float, wg_ambi_encoder *, float *)) \
+	X(int32_t, wg_ambi_rotation, (int32_t, float, float, float, float *, int32_t)) \
+	X(int32_t, wg_ambi_rotation_basis, (int32_t, const float (*)[3], float *, int32_t)) \
+	X(int32_t, wg_ambi_decoder_matrix, (int32_t, int32_t, float *, int32_t)) \
+	X(wg_ambi_clip *, wg_ambix_load, (const char *, double, wg_text *)) \
+	X(wg_ambi_clip *, wg_ambix_from_samples, (const float *, int64_t, int32_t, double, double, wg_text *)) \
+	X(void, wg_ambi_clip_release, (wg_ambi_clip *)) \
+	X(int32_t, wg_ambi_clip_info, (const wg_ambi_clip *, int32_t *, int64_t *, double *)) \
+	X(wg_ambi_bed *, wg_ambi_bed_create, (int32_t, int32_t, double)) \
+	X(void, wg_ambi_bed_destroy, (wg_ambi_bed *)) \
+	X(int32_t, wg_ambi_bed_out_channels, (const wg_ambi_bed *)) \
+	X(int32_t, wg_ambi_bed_set_rotation, (wg_ambi_bed *, float, float, float)) \
+	X(int32_t, wg_ambi_bed_set_listener, (wg_ambi_bed *, const float (*)[3])) \
+	X(void, wg_ambi_bed_set_gain, (wg_ambi_bed *, float)) \
+	X(int32_t, wg_ambi_bed_set_clip, (wg_ambi_bed *, wg_ambi_clip *, int32_t)) \
+	X(int32_t, wg_ambi_bed_process, (wg_ambi_bed *, const float *, int32_t, float *)) \
+	X(int32_t, wg_ambi_bed_play, (wg_ambi_bed *, float *, int32_t)) \
+	X(wg_scene *, wg_scene_create, (const wg_scene_desc *)) \
+	X(void, wg_scene_destroy, (wg_scene *)) \
+	X(int32_t, wg_scene_add_voice, (wg_scene *, wg_voice *, int32_t)) \
+	X(int32_t, wg_scene_add_source, (wg_scene *, int32_t, wg_render_fn, void *)) \
+	X(int32_t, wg_scene_set, (wg_scene *, int32_t, const wg_object_params *)) \
+	X(int32_t, wg_scene_remove, (wg_scene *, int32_t)) \
+	X(int32_t, wg_scene_collect, (wg_scene *, int32_t *, int32_t)) \
+	X(void, wg_scene_set_budget, (wg_scene *, int32_t)) \
+	X(int32_t, wg_scene_is_object, (const wg_scene *, int32_t)) \
+	X(int32_t, wg_scene_render, (wg_scene *, int32_t)) \
+	X(int32_t, wg_scene_render_to, (wg_scene *, int32_t, int32_t, float *)) \
+	X(const float *, wg_scene_bed, (const wg_scene *, int32_t *)) \
+	X(int32_t, wg_scene_slot_count, (const wg_scene *)) \
+	X(int32_t, wg_scene_slot, (const wg_scene *, int32_t, wg_object_slot *)) \
+	X(void, wg_scene_stats, (const wg_scene *, wg_text *)) \
+	X(int32_t, wg_scene_export_adm, (wg_scene *, double, const char *, int32_t, wg_text *)) \
+	X(int32_t, wg_adm_inspect, (const char *, wg_text *)) \
+	X(wg_object_output *, wg_object_output_open, (wg_scene *, const wg_object_output_desc *, wg_text *)) \
+	X(void, wg_object_output_close, (wg_object_output *)) \
+	X(void, wg_object_output_info, (const wg_object_output *, wg_text *)) \
+	X(int32_t, wg_object_output_probe, (int32_t, wg_text *)) \
+	X(int32_t, wg_object_output_export_adm, (const wg_object_output *, const char *, wg_text *)) \
 	X(uint32_t, wg_api_version, (void)) \
 	X(const char *, wg_version_string, (void)) \
 	X(int32_t, wg_audit_enabled, (void)) \
@@ -1183,7 +1485,10 @@ WG_API wg_clip *wg_clip_load_file(const char *path, double mix_rate, wg_text *r_
 	X(void, wg_resource_root_set, (const char *)) \
 	X(void, wg_resource_root_get, (wg_text *)) \
 	X(void, wg_resource_resolve, (const char *, wg_text *)) \
-	X(wg_clip *, wg_clip_load_file, (const char *, double, wg_text *, int32_t *))
+	X(wg_clip *, wg_clip_load_file, (const char *, double, wg_text *, int32_t *)) \
+	X(int32_t, wg_runtime_threads, (void)) \
+	X(int32_t, wg_stream_pump, (void)) \
+	X(const char *, wg_platform_string, (void))
 
 #ifdef __cplusplus
 }

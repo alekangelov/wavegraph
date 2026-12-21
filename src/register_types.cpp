@@ -14,6 +14,7 @@
 #include "wave_graph_dialogue.h"
 #include "wave_graph_mixer.h"
 #include "wave_graph_music.h"
+#include "wave_graph_objects.h"
 #include "wave_graph_server.h"
 #include "wave_graph_spatial.h"
 #include "wave_graph_surround.h"
@@ -87,6 +88,11 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(WaveGraphSurround);
 	GDREGISTER_CLASS(AudioEffectWaveGraphSurroundInstance);
 	GDREGISTER_CLASS(AudioEffectWaveGraphSurround);
+	GDREGISTER_CLASS(WaveGraphBinauralPlayback);
+	GDREGISTER_CLASS(WaveGraphBinaural);
+	GDREGISTER_CLASS(WaveGraphAmbisonicPlayback);
+	GDREGISTER_CLASS(WaveGraphAmbisonic);
+	GDREGISTER_CLASS(WaveGraphObjectOutput);
 
 	wavegraph_loader.instantiate();
 	ResourceLoader::get_singleton()->add_resource_format_loader(wavegraph_loader, true);

@@ -186,6 +186,13 @@ public:
 	static Dictionary get_mix_stats();
 	static void reset_mix_stats();
 	static Dictionary load_bank(const String &p_path);
+	// Banks (wave_graph_banks.cpp): identity and hashes of a bank file, the
+	// loaded banks, a graph across loaded banks (a DLC patch over its base),
+	// and a whole manifest in its load order.
+	static Dictionary get_bank_info(const String &p_path);
+	static Array get_loaded_banks();
+	static Ref<WaveGraph> find_bank_graph(const String &p_name);
+	static Dictionary load_bank_manifest(const String &p_path, bool p_verify = true);
 	// Dialogue: plays a line by id on a node (WaveGraphDialogue.post).
 	static int64_t post_dialogue(const String &p_id, Object *p_node = nullptr);
 	static Dictionary get_memory_stats();

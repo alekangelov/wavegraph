@@ -722,40 +722,7 @@ int64_t WaveGraph::post_dialogue(const String &p_id, Object *p_node) {
 	return d->post(p_id, p_node);
 }
 
-Dictionary WaveGraph::load_bank(const String &p_path) {
-	Dictionary graphs;
-	ERR_FAIL_COND_V_MSG(!wgb::runtime_loaded(), graphs, "WaveGraph: the runtime isn't loaded.");
-	// A bank is read (and its streamed clips are streamed) from a file on
-	// disk, so a res:// path works where the project folder is on disk (editor,
-	// debug runs); an exported game ships its banks next to the executable.
-	String file = p_path;
-	if (file.begins_with("res://") || file.begins_with("user://")) {
-		file = ProjectSettings::get_singleton()->globalize_path(file);
-	}
-	wgb::sync_mix_rate(); // a bank is built for one mix rate: check against the real one
-	wgb::Text error;
-	const CharString path = file.utf8();
-	wg_bank *bank = wgapi.wg_bank_load(wgb::rt(), path.get_data(), error.get());
-	ERR_FAIL_NULL_V_MSG(bank, graphs, String("WaveGraph: can't load the bank ") + p_path + String(": ") + error.string());
-	const int32_t n = wgapi.wg_bank_graph_count(bank);
-	for (int32_t i = 0; i < n; i++) {
-		wgb::Text name;
-		wgapi.wg_bank_graph_name(bank, i, name.get());
-		Ref<WaveGraph> g;
-		g.instantiate();
-		wg_graph *h = wgapi.wg_bank_graph(bank, name.c_str(), static_cast<Object *>(g.ptr()));
-		if (!h) {
-			continue;
-		}
-		g->_adopt(h);
-		// The graph's res:// path, without taking over the resource cache: the
-		// project's .wavegraph of the same name stays loadable on its own.
-		g->set_path_cache(name.string());
-		graphs[name.string()] = g;
-	}
-	wgapi.wg_bank_release(bank); // its graphs keep it loaded
-	return graphs;
-}
+// WaveGraph::load_bank and the other bank calls: wave_graph_banks.cpp.
 
 Dictionary WaveGraph::get_memory_stats() {
 	if (!wgb::runtime_loaded()) {
@@ -934,6 +901,10 @@ void WaveGraph::_bind_methods() {
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_node_packs"), &WaveGraph::get_node_packs);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("reset_mix_stats"), &WaveGraph::reset_mix_stats);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("load_bank", "path"), &WaveGraph::load_bank);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_bank_info", "path"), &WaveGraph::get_bank_info);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_loaded_banks"), &WaveGraph::get_loaded_banks);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("find_bank_graph", "name"), &WaveGraph::find_bank_graph);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("load_bank_manifest", "path", "verify"), &WaveGraph::load_bank_manifest, DEFVAL(true));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("post_dialogue", "id", "node"), &WaveGraph::post_dialogue, DEFVAL(Variant()));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_memory_stats"), &WaveGraph::get_memory_stats);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("set_state", "group", "state"), &WaveGraph::set_state);

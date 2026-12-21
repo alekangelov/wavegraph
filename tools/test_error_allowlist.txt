@@ -39,3 +39,4 @@
 # are stopped in WGTest.finish(), so something else holds the playback.
 ^ERROR: Class 'WaveGraphPlayback' doesn't exist\.$
 ^ERROR: Required virtual method (WaveGraphPlayback)?::_mix must be overridden before calling\.$
+^ERROR: WaveGraph: can't load the bank res://tests/fixtures/banks/dlc_patch_(44100|48000)\.wgbank: patch dlc requires base >= 1, which isn't loaded; load it first$

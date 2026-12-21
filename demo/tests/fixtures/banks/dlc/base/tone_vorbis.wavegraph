@@ -1,0 +1,130 @@
+{
+	"connections": [
+		{
+			"from": 1,
+			"from_pin": "fire",
+			"to": 2,
+			"to_pin": "pick"
+		},
+		{
+			"from": 2,
+			"from_pin": "clip",
+			"to": 3,
+			"to_pin": "clip"
+		},
+		{
+			"from": 2,
+			"from_pin": "picked",
+			"to": 3,
+			"to_pin": "play"
+		},
+		{
+			"from": 3,
+			"from_pin": "audio",
+			"to": 4,
+			"to_pin": "audio"
+		},
+		{
+			"from": 5,
+			"from_pin": "value",
+			"to": 4,
+			"to_pin": "gain"
+		},
+		{
+			"from": 4,
+			"from_pin": "audio",
+			"to": 6,
+			"to_pin": "audio"
+		}
+	],
+	"format": "wavegraph",
+	"format_version": 1,
+	"inputs": [
+		{
+			"default": 1.0,
+			"id": 7,
+			"max": 1,
+			"min": 0,
+			"mode": "continuous",
+			"name": "level",
+			"smoothing_ms": 0,
+			"type": "float"
+		}
+	],
+	"next_id": 8,
+	"nodes": [
+		{
+			"id": 1,
+			"position": [
+				0,
+				0
+			],
+			"properties": {},
+			"type": "on_play"
+		},
+		{
+			"id": 2,
+			"position": [
+				220,
+				0
+			],
+			"properties": {
+				"clip_settings": {
+					"res://tone.wav": {
+						"load": "vorbis",
+						"quality": 5
+					}
+				},
+				"sets": [
+					{
+						"clips": [
+							"res://tone.wav"
+						]
+					}
+				]
+			},
+			"type": "random_clip"
+		},
+		{
+			"id": 3,
+			"position": [
+				480,
+				0
+			],
+			"properties": {},
+			"type": "play_clip"
+		},
+		{
+			"id": 4,
+			"position": [
+				740,
+				0
+			],
+			"properties": {},
+			"type": "gain"
+		},
+		{
+			"id": 5,
+			"position": [
+				480,
+				200
+			],
+			"properties": {
+				"input": "level"
+			},
+			"type": "input"
+		},
+		{
+			"id": 6,
+			"position": [
+				1000,
+				0
+			],
+			"properties": {
+				"hold": false
+			},
+			"type": "output"
+		}
+	],
+	"seed": 0
+}

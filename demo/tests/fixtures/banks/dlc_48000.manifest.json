@@ -1,0 +1,9 @@
+{
+	"format": "wavegraph-bank-manifest",
+	"format_version": 1,
+	"banks": [
+		{"file": "dlc_base_48000.wgbank", "name": "base", "version": 1, "kind": "base", "requires": [], "platform": "pc", "mix_rate": 48000, "size": 144864, "file_hash": "e81fabcd31dc2ce9", "resident_hash": "3c5c29d176940ec6", "stream_hash": "992d3c9d095557f3", "graphs": 5},
+		{"file": "dlc_patch_48000.wgbank", "name": "dlc", "version": 1, "kind": "patch", "requires": [{"name": "base", "min_version": 1, "max_version": 0}], "platform": "pc", "mix_rate": 48000, "size": 87456, "file_hash": "3ea56a196c20f80c", "resident_hash": "ecdf827fb91d163e", "stream_hash": "cbf29ce484222325", "graphs": 2}
+	],
+	"load_order": ["base", "dlc"]
+}

@@ -9,6 +9,8 @@
 
 #include <godot_cpp/classes/audio_server.hpp>
 #include <godot_cpp/classes/audio_stream_playback.hpp>
+#include <godot_cpp/classes/audio_stream_mp3.hpp>
+#include <godot_cpp/classes/audio_stream_ogg_vorbis.hpp>
 #include <godot_cpp/classes/audio_stream_wav.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -53,12 +55,22 @@ void host_log(void *, int32_t p_level, const char *p_message) {
 wg_clip *host_load_clip(void *, const char *p_path, double p_mix_rate, wg_text *r_error, int32_t *r_missing) {
 	const String path = String::utf8(p_path);
 	ResourceLoader *loader = ResourceLoader::get_singleton();
-	if (!loader->exists(path)) {
+	Ref<AudioStream> stream;
+	String error;
+	if (loader->exists(path)) {
+		stream = loader->load(path);
+	} else if (FileAccess::file_exists(path)) {
+		// Not imported: referenced in place, or packed raw by the export plugin.
+		stream = load_raw_audio(path, error);
+		if (stream.is_null()) {
+			const CharString e = error.utf8();
+			wgapi.wg_text_set(r_error, e.get_data(), size_t(e.length()));
+			return nullptr;
+		}
+	} else {
 		*r_missing = 1;
 		return nullptr;
 	}
-	Ref<AudioStream> stream = loader->load(path);
-	String error;
 	wg_clip *clip = prepare_clip(stream, p_mix_rate, error);
 	if (!clip) {
 		const CharString e = error.utf8();
@@ -230,6 +242,39 @@ void attach_visemes(wg_clip *p_clip, const String &p_path) {
 	if (err != WG_OK) {
 		UtilityFunctions::push_warning(p_path + String(": lip sync not used: ") + why.string());
 	}
+}
+
+Ref<AudioStream> load_raw_audio(const String &p_path, String &r_error) {
+	const String ext = p_path.get_extension().to_lower();
+	if (ext == "flac") {
+		r_error = "FLAC from outside the project can't be decoded in the game. Put it in the project so Godot imports it (WaveGraph Studio: Build > Collect Samples into Project).";
+		return Ref<AudioStream>();
+	}
+	const PackedByteArray bytes = FileAccess::get_file_as_bytes(p_path);
+	if (bytes.is_empty()) {
+		r_error = "can't read the file.";
+		return Ref<AudioStream>();
+	}
+	Ref<AudioStream> stream;
+	if (ext == "wav") {
+		stream = AudioStreamWAV::load_from_buffer(bytes);
+	} else if (ext == "ogg") {
+		stream = AudioStreamOggVorbis::load_from_buffer(bytes);
+	} else if (ext == "mp3") {
+		Ref<AudioStreamMP3> mp3;
+		mp3.instantiate();
+		mp3->set_data(bytes);
+		stream = mp3;
+	} else {
+		r_error = "not an audio file WaveGraph can decode (wav, ogg, mp3).";
+		return Ref<AudioStream>();
+	}
+	if (stream.is_null() || !(stream->get_length() > 0.0)) {
+		r_error = "can't decode the file.";
+		return Ref<AudioStream>();
+	}
+	stream->set_path_cache(p_path); // names the clip in diagnostics
+	return stream;
 }
 
 wg_clip *prepare_clip(const Ref<AudioStream> &p_stream, double p_mix_rate, String &r_error) {

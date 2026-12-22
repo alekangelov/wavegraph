@@ -966,6 +966,11 @@ PackedStringArray ResourceFormatLoaderWaveGraph::_get_dependencies(const String 
 	}
 	const PackedStringArray paths = g->get_clip_paths();
 	for (const String &p : paths) {
+		// Only Godot resources: a sample referenced in place (an absolute path) isn't
+		// one; the export plugin packs it instead.
+		if (!p.begins_with("res://") && !p.begins_with("uid://")) {
+			continue;
+		}
 		deps.push_back(p_add_types ? p + String("::AudioStream") : p);
 	}
 	return deps;

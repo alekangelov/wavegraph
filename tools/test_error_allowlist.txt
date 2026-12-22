@@ -24,6 +24,10 @@
 # WaveGraph reports once per process when it first reads the catalog.
 ^ERROR: WaveGraph: node pack WaveGraphPackTestBadAbi was built for SDK version [0-9]+; this WaveGraph uses [0-9]+\. Update the pack\.$
 
+# step62: a FLAC referenced from outside the project is refused on purpose
+# (Godot has no runtime FLAC decoder), with the fix in the message.
+^ERROR: WaveGraph can't play: Can't use clip .*/wg_external_samples/not_supported\.flac: FLAC from outside the project can't be decoded in the game\..*$
+
 # --- Noise ---
 # WaveGraph Pro (when installed) prints this while its singleton is set up.
 ^ERROR: Cannot find instance binding callbacks

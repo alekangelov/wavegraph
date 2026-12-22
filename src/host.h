@@ -22,6 +22,12 @@ wg_clip *prepare_clip(const godot::Ref<godot::AudioStream> &p_stream, double p_m
 // when the sidecar exists; a stale or broken one is reported, never used.
 void attach_visemes(wg_clip *p_clip, const godot::String &p_path);
 
+// An audio file that isn't an imported resource: a sample referenced in
+// place from outside the project (WaveGraph Studio's Samples panel), or a raw
+// file the export plugin packed into the game. WAV, Ogg Vorbis and MP3 decode
+// with Godot's runtime loaders; FLAC has none (import it instead).
+godot::Ref<godot::AudioStream> load_raw_audio(const godot::String &p_path, godot::String &r_error);
+
 // Keeps sub-graph resources loaded for the runtime (they stay in the cache
 // the way a parent's dependency kept them before). Cleared at shutdown.
 void clear_host_cache();

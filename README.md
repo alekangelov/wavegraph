@@ -110,6 +110,16 @@ The `WaveGraphStates` singleton is the project-wide store: state groups (switche
 - Node presets: `WaveGraph.get_factory_presets(type)` returns the presets that ship for the effect nodes and the physical models. `WaveGraph.list_presets(type, dir)` adds the project's `res://wavegraph_presets/<type>/*.wgpreset` files. Use `apply_preset(id, preset)`, `preset_diff(id, preset)`, `make_preset(id, name)` and `save_preset(id, name, dir)` on a node.
 - Test: `demo/tests/step54_reuse.gd`.
 
+### Samples outside the project
+
+WaveGraph Studio's Samples panel lets graphs, music and dialogue tables name a clip by its absolute path while you work (a sample library on another drive), so trying sounds never fills the project.
+
+- In the editor and in the game, a clip that isn't an imported resource but exists as a file plays anyway: the bridge decodes WAV, Ogg Vorbis and MP3 with Godot's runtime loaders. FLAC has no runtime decoder; import it (it reports how).
+- Exporting packs them: `addons/wavegraph/editor/export_plugin.gd` rewrites every absolute clip path in the exported copy of each `.wavegraph`, `.wavemusic` and `.wgdialogue` to `res://wavegraph_samples/<id>/<file>` and packs the file (and its `.wgvisemes` lip-sync sidecar) there. The project's files don't change. Missing files and FLAC are reported as export warnings.
+- Absolute clip paths aren't reported as resource dependencies.
+- To keep them in the project for good (imported like any audio), use Studio's Build > Collect Samples into Project.
+- Tests: `demo/tests/step62_external_samples.gd`; the whole export, with the outside folder moved away before the exported game runs: `bash tools/export_external_samples_check.sh /path/to/godot` (needs the export templates).
+
 ### Captures: record a session, replay it bit for bit
 
 In a debug game (run from the editor or a debug export; release exports never record):
@@ -172,6 +182,7 @@ Options: `GODOT_CPP=<path>`, `WG_SDK=<folder holding wavegraph/wg.h>` (default `
 scons platform=windows target=template_debug testpack=yes
 bash tools/run_tests.sh /path/to/godot          # every test at 44.1 and 48 kHz
 bash tools/run_tests.sh /path/to/godot step28_music
+bash tools/export_external_samples_check.sh /path/to/godot   # a real export (needs export templates)
 ```
 
 `fresh_import` (part of a full run, or by name) imports a fresh copy of the addon into an empty project twice: the first session loads the bridge mid-scan, the second at startup. Both must print no errors and the second must exit cleanly (so must the first on Godot newer than 4.8, see the known exit crash above).

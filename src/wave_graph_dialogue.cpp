@@ -370,6 +370,14 @@ Error WaveGraphDialogue::set_media(const String &p_id, const String &p_language,
 			return set_media_stream(p_id, p_language, s);
 		}
 	}
+	// A raw take inside the game's pack (the export plugin packs takes that were
+	// outside the project): the runtime can't open pack files, so Godot decodes it.
+	if (p_path.begins_with("res://") && FileAccess::file_exists(p_path) && !FileAccess::file_exists(globalize(p_path))) {
+		String error;
+		Ref<AudioStream> s = wgb::load_raw_audio(p_path, error);
+		ERR_FAIL_COND_V_MSG(s.is_null(), ERR_FILE_CORRUPT, String("WaveGraphDialogue: ") + p_path + String(": ") + error);
+		return set_media_stream(p_id, p_language, s);
+	}
 	const String file = globalize(p_path);
 	ERR_FAIL_COND_V_MSG(!FileAccess::file_exists(file), ERR_FILE_NOT_FOUND, String("WaveGraphDialogue: no file ") + p_path);
 	const CharString id = p_id.utf8(), lang = p_language.utf8(), f = file.utf8();

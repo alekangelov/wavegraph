@@ -5,12 +5,14 @@ extends EditorPlugin
 ## Studio; this plugin opens them there (double-click a .wavegraph or
 ## .wavemusic file, the inspector's button, or Project > Tools), shows a
 ## read-only summary in the inspector and keeps decoded clips fresh after a
-## reimport.
+## reimport. Exports pack samples referenced from outside the project
+## (editor/export_plugin.gd).
 
 const MENU_ITEM := "Open in WaveGraph Studio"
 const STUDIO_MISSING := "WaveGraph Studio wasn't found.\n\nInstall it, or set its path in Editor Settings > WaveGraph > Studio > Path (or the WAVEGRAPH_STUDIO environment variable)."
 
 var _inspector: EditorInspectorPlugin
+var _export: EditorExportPlugin
 var _dialog: AcceptDialog
 var _last_open := {} # path -> msec: one double-click opens Studio once
 
@@ -20,6 +22,9 @@ func _enter_tree() -> void:
 	_inspector = preload("editor/inspector.gd").new()
 	_inspector.open_requested.connect(open_in_studio)
 	add_inspector_plugin(_inspector)
+	# Samples referenced from outside the project are packed into exports.
+	_export = preload("editor/export_plugin.gd").new()
+	add_export_plugin(_export)
 	add_tool_menu_item(MENU_ITEM, func() -> void: open_in_studio(""))
 	# Reimported audio must not keep playing from the old decoded copy.
 	EditorInterface.get_resource_filesystem().resources_reimported.connect(_on_resources_reimported)
@@ -30,6 +35,9 @@ func _exit_tree() -> void:
 	if fs and fs.resources_reimported.is_connected(_on_resources_reimported):
 		fs.resources_reimported.disconnect(_on_resources_reimported)
 	remove_tool_menu_item(MENU_ITEM)
+	if _export:
+		remove_export_plugin(_export)
+		_export = null
 	if _inspector:
 		remove_inspector_plugin(_inspector)
 		_inspector = null

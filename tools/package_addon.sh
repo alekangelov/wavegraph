@@ -60,6 +60,6 @@ cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$OUT/addons/wavegraph/"
 mkdir -p "$ROOT/dist"
 ZIP="$ROOT/dist/wavegraph-$VERSION.zip"
 rm -f "$ZIP"
-(cd "$OUT" && if command -v zip >/dev/null; then zip -qr "$ZIP" .; else python -c "import shutil,sys; shutil.make_archive(sys.argv[1][:-4], 'zip', '.')" "$ZIP"; fi)
+(cd "$OUT" && if command -v zip >/dev/null; then zip -qr "$ZIP" .; elif [ -x /c/Windows/System32/tar.exe ]; then /c/Windows/System32/tar.exe -a -cf "$(cygpath -w "$ZIP")" *; else echo "install zip first" >&2; exit 1; fi)
 rm -rf "$OUT"
 echo "$ZIP"

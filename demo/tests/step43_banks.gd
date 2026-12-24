@@ -4,7 +4,7 @@ extends WGTest
 ## graphs as playable streams (offline renders and real-time players), its
 ## streamed clip runs through the runtime's I/O thread, inputs work, memory
 ## stats (also in the Live Link stats) count the bank, and a bank built for
-## another mix rate is refused. Banks: tests/fixtures/banks (rebuild them with
+## another mix rate sounds the same. Banks: tests/fixtures/banks (rebuild them with
 ## tools/build_test_banks.sh when the bank format changes).
 
 const SOURCE_CLIP := "res://tests/fixtures/sine_mono_48k.wav" # the bank's tone.wav
@@ -84,9 +84,17 @@ func _ready() -> void:
 	player.queue_free()
 	player = null
 
-	# A bank for another mix rate is refused (prints the reason).
+	# A bank for another mix rate is resampled: a player's device decides the rate.
 	var other: Dictionary = WaveGraph.load_bank(other_path)
-	check("a bank for another mix rate is refused", other.is_empty())
+	check("a bank for another mix rate loads", other.has("res://tone.wavegraph"), str(other.keys()))
+	if other.has("res://tone.wavegraph"):
+		var o: PackedVector2Array = other["res://tone.wavegraph"].render_voice({}, frames, [], 1)
+		check("its length", absi(o.size() - a.size()) <= 4, "%d vs %d frames" % [o.size(), a.size()])
+		check("its pitch", absf(measure_frequency(o, 0, rate / 4, rate * 7 / 4, rate) - 440.0) < 2.0)
+		var from := int(0.2 * rate)
+		var to := int(1.9 * rate)
+		check("its level", absf(linear_to_db(_rms(o, from, to)) - linear_to_db(_rms(a, from, to))) < 0.1, "%.4f vs %.4f RMS" % [_rms(o, from, to), _rms(a, from, to)])
+	other.clear()
 	check("a missing bank is refused", WaveGraph.load_bank("res://tests/fixtures/banks/none.wgbank").is_empty())
 
 	# Released graphs give the bank's memory back.

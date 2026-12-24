@@ -3,7 +3,9 @@
 
 #include "live_server.h"
 
+#include "live_flag.h"
 #include "live_link.h"
+#include "live_pairing.h"
 #include "runtime_api.h"
 #include "wave_graph.h"
 #include "wave_graph_server.h"
@@ -25,8 +27,16 @@
 #include <cmath>
 #include <map>
 #include <memory>
+#include <random>
 #include <string>
 #include <vector>
+
+#if defined(_WIN32)
+extern "C" __declspec(dllimport) int __stdcall AllowSetForegroundWindow(unsigned long p_process);
+#if defined(_MSC_VER)
+#pragma comment(lib, "user32.lib")
+#endif
+#endif
 
 using namespace godot;
 
@@ -43,7 +53,12 @@ constexpr size_t MAX_LINE = 32u << 20; // a request line (a document text) may b
 constexpr size_t MAX_PENDING_OUT = 64u << 20; // a client that never reads is dropped
 constexpr int MAX_REQUESTS_PER_FRAME = 64; // keeps a burst from stalling one frame
 constexpr int READ_CHUNK = 1 << 16;
+constexpr size_t SEND_PER_FRAME = 1u << 20; // a flag of several MB goes over a few frames
 constexpr int VOICE_LIST_MAX = 256;
+constexpr int MAX_UNPAIRED = 3; // of the clients; the rest stay free for paired and local ones
+constexpr size_t MAX_LINE_UNPAIRED = 4096;
+constexpr double PAIRING_SECONDS = 10.0; // to send the code
+constexpr int MAX_WRONG_CODES = 10; // per minute
 
 struct Client {
 	Ref<StreamPeerTCP> peer;
@@ -53,11 +68,24 @@ struct Client {
 	// Per graph: the newest finished voice id already reported, so stats only
 	// carry voices that ended since the last poll (plus the playing ones).
 	std::map<String, int64_t> ended_sent;
+	bool wants_flags = false; // it sent flag_watch
+	uint32_t pid = 0; // its process, when it said so
+	bool paired = true; // false: another machine that hasn't shown it knows the code
+	std::string nonce; // for its proof, this connection's own
+	bool spoke = false; // its first line was a request
+	bool closing = false; // refused: goes once its answer is out
+	double since = 0.0;
 };
 
 Ref<TCPServer> g_server;
 std::vector<std::unique_ptr<Client>> g_clients;
 int32_t g_port = 0;
+std::string g_fixed_code; // not a String: Godot's types can't be made before it loads the library
+std::string g_code; // "" when nobody needs one
+std::string g_salt, g_code_key; // of the code, for its proofs
+bool g_pair_local = false;
+int g_wrong_codes = 0; // since g_wrong_since: a burst closes the door for a minute
+double g_wrong_since = 0.0;
 
 // Live Link exists for debug games only: never the editor, never a release export.
 bool allowed() {
@@ -67,6 +95,39 @@ bool allowed() {
 #else
 	return false;
 #endif
+}
+
+double now() {
+	return double(Time::get_singleton()->get_ticks_usec()) * 1e-6;
+}
+
+// Eight letters and digits without the ones people mix up (40 bits).
+std::string new_code() {
+	static const char letters[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+	std::random_device random;
+	std::string c;
+	for (int i = 0; i < 8; i++) {
+		c.push_back(letters[random() % 32u]);
+	}
+	return c;
+}
+
+// As typed: case, spaces and dashes don't matter.
+std::string plain_code(const String &p_code) {
+	const CharString u = p_code.to_upper().utf8();
+	std::string c;
+	for (const char *p = u.get_data(); *p; p++) {
+		if (*p != ' ' && *p != '-' && *p != '\t') {
+			c.push_back(*p);
+		}
+	}
+	return c;
+}
+
+// "127.0.0.1", "::1" and "::ffff:127.0.0.1" however they're written.
+bool on_this_machine(const String &p_address) {
+	const String a = p_address.to_lower();
+	return a.begins_with("127.") || a.begins_with("::ffff:127.") || a == String("::1") || a == String("0:0:0:0:0:0:0:1") || a.begins_with("0:0:0:0:0:ffff:7f") || a.begins_with("::ffff:7f") || a.begins_with("0:0:0:0:0:ffff:127.");
 }
 
 // JSON has no inf or NaN: they become null (a silent meter is -inf dB).
@@ -99,9 +160,7 @@ Variant json_safe(const Variant &p_value) {
 }
 
 void send(Client &p_client, const Dictionary &p_message) {
-	const CharString utf8 = JSON::stringify(json_safe(p_message), String(), false).utf8();
-	p_client.out.append(utf8.get_data(), size_t(utf8.length()));
-	p_client.out.push_back('\n');
+	p_client.out += message_line(p_message);
 }
 
 double db(float p_linear) {
@@ -306,6 +365,22 @@ Dictionary dispatch(Client *p_client, const Dictionary &p_request) {
 		}
 	} else if (op == String("record_stop")) {
 		r["recording"] = live_link::stop();
+	} else if (op == String("flag_watch")) {
+		// Flagged moments: from now on this client gets {"type": "flag", "flag": {...}}
+		// when the player flags one. The ones that waited for it follow this
+		// answer the same way; a call from the game itself has them in it.
+		r.merge(live_flag::watch(p_client == nullptr), true);
+		if (p_client) {
+			p_client->wants_flags = true;
+			p_client->pid = uint32_t(int64_t(p_request.get("pid", 0)));
+		}
+	} else if (op == String("flag_moment")) {
+		const int64_t id = live_flag::flag(p_request.get("note", ""), "studio");
+		r["flag_id"] = id;
+		r["ok"] = id > 0;
+		if (id <= 0) {
+			r["error"] = "the game doesn't keep the last seconds (wavegraph/live_link/flag_moments is off in its project settings)";
+		}
 	} else if (op == String("spatial")) {
 		// Rooms, portals, emitters and their paths (WaveGraphAcoustics); asking
 		// turns the snapshot on for a couple of seconds.
@@ -318,6 +393,29 @@ Dictionary dispatch(Client *p_client, const Dictionary &p_request) {
 	return r;
 }
 
+// The first request of a client on another machine: hello with proof that it
+// knows the code. The answer has ours, so it knows the game does too.
+bool pair(Client &p_client, const Dictionary &p_request, Dictionary &r_reply) {
+	const double t = now();
+	if (t - g_wrong_since > 60.0) {
+		g_wrong_codes = 0;
+		g_wrong_since = t;
+	}
+	const std::string theirs = String(p_request.get("nonce", "")).utf8().get_data(), proof = String(p_request.get("proof", "")).utf8().get_data();
+	if (String(p_request.get("op", "")) == String("hello") && g_wrong_codes < MAX_WRONG_CODES && !g_code_key.empty() && wgpair::is_random_text(theirs) && wgpair::same(wgpair::proof(g_code_key, false, p_client.nonce, theirs), proof)) {
+		p_client.paired = true;
+		r_reply["proof"] = String(wgpair::proof(g_code_key, true, p_client.nonce, theirs).c_str());
+		return true;
+	}
+	if (!proof.empty() && ++g_wrong_codes == MAX_WRONG_CODES) {
+		UtilityFunctions::print("WaveGraph Live Link: too many wrong pairing codes; pairing is off for a minute");
+	}
+	r_reply["ok"] = false;
+	r_reply["pairing"] = true;
+	r_reply["error"] = g_wrong_codes >= MAX_WRONG_CODES ? "too many wrong pairing codes: try again in a minute" : "this game needs its pairing code (it's in the game's output)";
+	return false;
+}
+
 void handle_line(Client &p_client, const std::string &p_line) {
 	Ref<JSON> json;
 	json.instantiate();
@@ -328,12 +426,19 @@ void handle_line(Client &p_client, const std::string &p_line) {
 	Dictionary reply;
 	reply["type"] = "reply";
 	if (json->parse(text) != OK || json->get_data().get_type() != Variant::DICTIONARY) {
+		if (!p_client.paired || !p_client.spoke) {
+			// Not a Live Link client: a port scanner, or a browser, whose next
+			// lines would be a web page's requests.
+			p_client.closing = true;
+			return;
+		}
 		reply["ok"] = false;
 		reply["error"] = String("not a JSON object: ") + json->get_error_message();
 		send(p_client, reply);
 		return;
 	}
 	const Dictionary request = json->get_data();
+	p_client.spoke = true;
 	if (request.has("id")) {
 		// Godot's JSON reads every number as a float; echo whole numbers as integers.
 		const Variant id = request["id"];
@@ -341,7 +446,11 @@ void handle_line(Client &p_client, const std::string &p_line) {
 		reply["id"] = whole ? Variant(int64_t(double(id))) : id;
 	}
 	reply["op"] = request.get("op", "");
-	reply.merge(dispatch(&p_client, request), true);
+	if (p_client.paired || pair(p_client, request, reply)) {
+		reply.merge(dispatch(&p_client, request), true);
+	} else {
+		p_client.closing = true;
+	}
 	send(p_client, reply);
 }
 
@@ -358,7 +467,10 @@ bool pump(Client &p_client) {
 		return false;
 	}
 	int32_t available = p_client.peer->get_available_bytes();
-	while (available > 0) {
+	while (available > 0 && !p_client.closing) {
+		if (!p_client.paired && p_client.in.size() > MAX_LINE_UNPAIRED) {
+			return false;
+		}
 		const Array got = p_client.peer->get_partial_data(std::min(available, READ_CHUNK));
 		if (got.size() < 2 || int32_t(got[0]) != OK) {
 			return false;
@@ -372,7 +484,7 @@ bool pump(Client &p_client) {
 	}
 	int handled = 0;
 	size_t start = 0;
-	while (handled < MAX_REQUESTS_PER_FRAME) {
+	while (handled < MAX_REQUESTS_PER_FRAME && !p_client.closing) {
 		const size_t nl = p_client.in.find('\n', start);
 		if (nl == std::string::npos) {
 			break;
@@ -382,12 +494,13 @@ bool pump(Client &p_client) {
 		handled++;
 	}
 	p_client.in.erase(0, start);
-	if (p_client.in.size() > MAX_LINE) {
+	if (p_client.in.size() > (p_client.paired ? MAX_LINE : MAX_LINE_UNPAIRED)) {
 		return false;
 	}
 	// Send what fits; the rest waits for the next frame (never block the game).
-	while (p_client.out_pos < p_client.out.size()) {
-		const size_t n = std::min(p_client.out.size() - p_client.out_pos, size_t(1) << 20);
+	size_t budget = SEND_PER_FRAME;
+	while (p_client.out_pos < p_client.out.size() && budget > 0) {
+		const size_t n = std::min(std::min(p_client.out.size() - p_client.out_pos, size_t(1) << 18), budget);
 		PackedByteArray chunk;
 		chunk.resize(int64_t(n));
 		memcpy(chunk.ptrw(), p_client.out.data() + p_client.out_pos, n);
@@ -397,6 +510,7 @@ bool pump(Client &p_client) {
 		}
 		const int64_t sent = put[1];
 		p_client.out_pos += size_t(sent);
+		budget -= std::min(budget, size_t(sent));
 		if (size_t(sent) < n) {
 			break;
 		}
@@ -404,9 +518,15 @@ bool pump(Client &p_client) {
 	if (p_client.out_pos >= p_client.out.size()) {
 		p_client.out.clear();
 		p_client.out_pos = 0;
-	} else if (p_client.out_pos > (1u << 20)) {
+	} else if (p_client.out_pos > (8u << 20)) { // seldom: it moves all that waits
 		p_client.out.erase(0, p_client.out_pos);
 		p_client.out_pos = 0;
+	}
+	if (p_client.closing && p_client.out.empty()) {
+		return false;
+	}
+	if ((!p_client.paired || p_client.closing) && now() - p_client.since > PAIRING_SECONDS) {
+		return false;
 	}
 	return p_client.out.size() - p_client.out_pos <= MAX_PENDING_OUT;
 }
@@ -432,6 +552,7 @@ void register_settings() {
 	};
 	add(SETTING_PORT, DEFAULT_PORT, Variant::INT, PROPERTY_HINT_RANGE, "0,65535");
 	add(SETTING_LAN, false, Variant::BOOL, PROPERTY_HINT_NONE, "");
+	live_flag::register_settings();
 }
 
 void startup() {
@@ -457,16 +578,29 @@ bool listen(int32_t p_port, bool p_lan) {
 	Ref<TCPServer> server;
 	server.instantiate();
 	const String bind = p_lan ? String("*") : String("127.0.0.1");
+	// Clients on this machine need the code too (tests, a machine people share).
+	g_pair_local = OS::get_singleton()->get_environment("WAVEGRAPH_LIVE_PAIR_LOCAL") == String("1");
+	if (p_lan || g_pair_local) {
+		g_code = g_fixed_code.empty() ? plain_code(OS::get_singleton()->get_environment("WAVEGRAPH_LIVE_CODE")) : g_fixed_code;
+		if (g_code.size() < 6) { // empty, or short enough to guess
+			g_code = new_code();
+		}
+		g_salt = wgpair::random_text();
+		g_code_key = wgpair::key_of(g_code, g_salt);
+	}
 	// Several games on one machine: the next free port of a small range.
 	for (int32_t k = 0; k < PORT_TRIES && p_port + k <= 65535; k++) {
 		if (server->listen(uint16_t(p_port + k), bind) == OK) {
 			g_server = server;
 			g_port = p_port + k;
-			UtilityFunctions::print(String("WaveGraph Live Link: listening on ") + bind + String(":") + String::num_int64(g_port));
+			UtilityFunctions::print(String("WaveGraph Live Link: listening on ") + bind + String(":") + String::num_int64(g_port) + (g_code.empty() ? String() : String(g_pair_local ? ". Pairing code for Studio: " : ". Pairing code for Studio on another machine: ") + String::utf8(g_code.c_str())));
+			live_flag::start();
 			return true;
 		}
 	}
 	UtilityFunctions::print(String("WaveGraph Live Link: ports ") + String::num_int64(p_port) + String("-") + String::num_int64(p_port + PORT_TRIES - 1) + String(" are busy; Live Link is off"));
+	g_code.clear();
+	g_code_key.clear();
 	return false;
 }
 
@@ -479,15 +613,34 @@ void frame() {
 		if (peer.is_null()) {
 			break;
 		}
-		if (int(g_clients.size()) >= MAX_CLIENTS) {
+		const bool paired = g_code.empty() || (!g_pair_local && on_this_machine(peer->get_connected_host()));
+		int unpaired = 0;
+		for (const auto &c : g_clients) {
+			unpaired += c->paired ? 0 : 1;
+		}
+		if (int(g_clients.size()) >= MAX_CLIENTS || (!paired && unpaired >= MAX_UNPAIRED)) {
 			peer->disconnect_from_host();
 			continue;
 		}
 		peer->set_no_delay(true);
 		auto client = std::make_unique<Client>();
 		client->peer = peer;
-		// The game speaks first: the client checks the protocol before asking anything.
-		Dictionary hello = hello_info();
+		client->paired = paired;
+		client->since = now();
+		// The game speaks first: the client checks the protocol before asking
+		// anything. Another machine hears who it is only once paired.
+		Dictionary hello;
+		if (paired) {
+			hello = hello_info();
+		} else {
+			hello["protocol"] = PROTOCOL_VERSION;
+			hello["product"] = "WaveGraph";
+			hello["engine"] = "Godot";
+			hello["pairing"] = true;
+			client->nonce = wgpair::random_text();
+			hello["salt"] = String(g_salt.c_str());
+			hello["nonce"] = String(client->nonce.c_str());
+		}
 		hello["type"] = "hello";
 		send(*client, hello);
 		g_clients.push_back(std::move(client));
@@ -500,9 +653,36 @@ void frame() {
 			i++;
 		}
 	}
+	live_flag::frame();
+}
+
+std::string message_line(const Dictionary &p_message) {
+	const CharString utf8 = JSON::stringify(json_safe(p_message), String(), false).utf8();
+	std::string line(utf8.get_data(), size_t(utf8.length()));
+	line.push_back('\n');
+	return line;
+}
+
+bool send_flag(const std::string &p_line) {
+	bool sent = false;
+	for (auto &c : g_clients) {
+		if (c->wants_flags && c->peer->get_status() == StreamPeerSocket::STATUS_CONNECTED) {
+#if defined(_WIN32)
+			// Windows lets another program come forward only when the one with
+			// the keyboard (this game) allows it.
+			if (c->pid) {
+				AllowSetForegroundWindow(c->pid);
+			}
+#endif
+			c->out += p_line;
+			sent = true;
+		}
+	}
+	return sent;
 }
 
 void shutdown() {
+	live_flag::stop();
 	for (auto &c : g_clients) {
 		c->peer->disconnect_from_host();
 	}
@@ -512,6 +692,17 @@ void shutdown() {
 		g_server.unref();
 	}
 	g_port = 0;
+	g_code.clear();
+	g_code_key.clear();
+	g_wrong_codes = 0;
+}
+
+void set_pairing_code(const String &p_code) {
+	g_fixed_code = plain_code(p_code);
+}
+
+String pairing_code() {
+	return String::utf8(g_code.c_str());
 }
 
 int32_t port() {
@@ -541,6 +732,7 @@ Dictionary hello_info() {
 #endif
 	d["port"] = g_port;
 	d["mix_rate"] = AudioServer::get_singleton() ? AudioServer::get_singleton()->get_mix_rate() : 0.0;
+	d["flags"] = live_flag::rolling() ? live_flag::FLAG_VERSION : 0; // flagged moments (flag_watch)
 	return d;
 }
 
@@ -560,6 +752,14 @@ int32_t WaveGraph::get_live_link_port() {
 
 Error WaveGraph::live_link_listen(int32_t p_port, bool p_lan) {
 	return live_server::listen(p_port, p_lan) ? OK : ERR_UNAVAILABLE;
+}
+
+void WaveGraph::set_live_link_pairing_code(const String &p_code) {
+	live_server::set_pairing_code(p_code);
+}
+
+String WaveGraph::get_live_link_pairing_code() {
+	return live_server::pairing_code();
 }
 
 Dictionary WaveGraph::live_request(const Dictionary &p_request) {

@@ -43,6 +43,26 @@ static Ref<ResourceFormatLoaderWaveGraphMusic> wavemusic_loader;
 static Ref<ResourceFormatSaverWaveGraphMusic> wavemusic_saver;
 static bool registered = false;
 
+// Streams, playbacks and bus effects. The audio server lets go of a stopped
+// playback in its next update, and a game that quits has none left: it still
+// holds some when the scene level unloads and releases them when it goes
+// itself, reading their class. So these stay until the core level unloads,
+// which is after the audio server. (Games crashed at exit now and then.)
+GDExtensionInitializationLevel &class_level();
+template <GDExtensionInitializationLevel *P_LEVEL>
+struct ClassLevelAccess { // godot-cpp keeps it private; an explicit instantiation may name it
+	friend GDExtensionInitializationLevel &class_level() { return *P_LEVEL; }
+};
+template struct ClassLevelAccess<&ClassDB::current_level>;
+
+template <typename T>
+static void register_audio_class() {
+	const GDExtensionInitializationLevel level = class_level();
+	class_level() = GDEXTENSION_INITIALIZATION_CORE;
+	GDREGISTER_CLASS(T);
+	class_level() = level;
+}
+
 static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return; // initialized from CORE only so the main-loop callbacks register
@@ -53,11 +73,11 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 		return;
 	}
 	registered = true;
-	GDREGISTER_CLASS(WaveGraphPlayback);
-	GDREGISTER_CLASS(WaveGraph);
+	register_audio_class<WaveGraphPlayback>();
+	register_audio_class<WaveGraph>();
 	GDREGISTER_CLASS(WaveGraphLipSync);
-	GDREGISTER_CLASS(WaveGraphReferencePlayback);
-	GDREGISTER_CLASS(WaveGraphReference);
+	register_audio_class<WaveGraphReferencePlayback>();
+	register_audio_class<WaveGraphReference>();
 	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraph);
 	GDREGISTER_CLASS(ResourceFormatSaverWaveGraph);
 	GDREGISTER_CLASS(WaveGraphMixSnapshot);
@@ -76,28 +96,28 @@ static void initialize_wavegraph_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(WaveGraphStates);
 	WaveGraphStates::register_settings();
 	WaveGraphStates::create_singleton();
-	GDREGISTER_CLASS(WaveGraphMusicPlayback);
-	GDREGISTER_CLASS(WaveGraphMusic);
+	register_audio_class<WaveGraphMusicPlayback>();
+	register_audio_class<WaveGraphMusic>();
 	GDREGISTER_CLASS(WaveGraphMidi);
 	wgb::bind_midi_statics(); // WaveGraph.midi_event, render_midi, get_haptics (wave_graph_midi.cpp)
 	GDREGISTER_CLASS(ResourceFormatLoaderWaveGraphMusic);
 	GDREGISTER_CLASS(ResourceFormatSaverWaveGraphMusic);
-	GDREGISTER_CLASS(WaveGraphServerPlayback);
-	GDREGISTER_CLASS(WaveGraphServerStream);
+	register_audio_class<WaveGraphServerPlayback>();
+	register_audio_class<WaveGraphServerStream>();
 	GDREGISTER_CLASS(WaveGraphServer);
 	wavegraph_server = memnew(WaveGraphServer);
 	GDREGISTER_CLASS(WaveGraphSpatial);
 	WaveGraphSpatial::create_singleton();
-	GDREGISTER_CLASS(WaveGraphSurroundPlayback);
-	GDREGISTER_CLASS(WaveGraphSurround);
-	GDREGISTER_CLASS(AudioEffectWaveGraphSurroundInstance);
-	GDREGISTER_CLASS(AudioEffectWaveGraphSurround);
-	GDREGISTER_CLASS(AudioEffectWaveGraphAccessibilityInstance);
-	GDREGISTER_CLASS(AudioEffectWaveGraphAccessibility);
-	GDREGISTER_CLASS(WaveGraphBinauralPlayback);
-	GDREGISTER_CLASS(WaveGraphBinaural);
-	GDREGISTER_CLASS(WaveGraphAmbisonicPlayback);
-	GDREGISTER_CLASS(WaveGraphAmbisonic);
+	register_audio_class<WaveGraphSurroundPlayback>();
+	register_audio_class<WaveGraphSurround>();
+	register_audio_class<AudioEffectWaveGraphSurroundInstance>();
+	register_audio_class<AudioEffectWaveGraphSurround>();
+	register_audio_class<AudioEffectWaveGraphAccessibilityInstance>();
+	register_audio_class<AudioEffectWaveGraphAccessibility>();
+	register_audio_class<WaveGraphBinauralPlayback>();
+	register_audio_class<WaveGraphBinaural>();
+	register_audio_class<WaveGraphAmbisonicPlayback>();
+	register_audio_class<WaveGraphAmbisonic>();
 	GDREGISTER_CLASS(WaveGraphObjectOutput);
 
 	wavegraph_loader.instantiate();

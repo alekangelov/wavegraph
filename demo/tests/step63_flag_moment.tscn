@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/step63_flag_moment.gd" id="1"]
+
+[node name="Step63FlagMoment" type="Node"]
+script = ExtResource("1")

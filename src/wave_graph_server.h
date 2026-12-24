@@ -264,6 +264,14 @@ public:
 
 	// Live Link: the object a graph's traced voice belongs to ("" when none).
 	String owner_of(const String &p_graph_path, int64_t p_trace_id) const;
+	// Where a sound is and how loud its distance leaves it (live_flag.h). False: it is gone.
+	struct SoundInfo {
+		String object, bus;
+		const char *kind = "none"; // "3d", "2d"
+		double distance = -1.0;
+		double gain = 1.0;
+	};
+	bool get_sound_info(int64_t p_handle, SoundInfo &r_info) const;
 };
 
 } // namespace godot

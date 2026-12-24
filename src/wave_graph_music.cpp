@@ -24,7 +24,7 @@ using wgb::args;
 namespace {
 
 void record_music(const char *p_kind, const String &p_music, const String &p_input, const Variant &p_value) {
-	if (!live_link::recording() || p_music.is_empty()) {
+	if (!live_link::tracking() || p_music.is_empty()) {
 		return;
 	}
 	OS *os = OS::get_singleton();

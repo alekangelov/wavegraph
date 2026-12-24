@@ -206,6 +206,9 @@ Event &push_event(uint64_t p_now) {
 } // namespace
 
 void record_event(const char *p_kind, const Dictionary &p_fields) {
+	if (live_flag::rolling()) {
+		live_flag::event(p_kind, p_fields);
+	}
 	if (!recording()) {
 		return;
 	}
@@ -231,6 +234,9 @@ void record_event(const char *p_kind, const Dictionary &p_fields) {
 }
 
 bool record_moved(uint64_t p_object, const Vector3 &p_position) {
+	if (live_flag::rolling()) {
+		live_flag::moved(p_object, p_position);
+	}
 	if (!recording()) {
 		return false;
 	}
@@ -244,6 +250,9 @@ bool record_moved(uint64_t p_object, const Vector3 &p_position) {
 }
 
 bool record_listener_moved(const Vector3 &p_position, const Vector3 &p_right, const Vector3 &p_up, const Vector3 &p_back) {
+	if (live_flag::rolling()) {
+		live_flag::listener_moved(p_position, p_right, p_up, p_back);
+	}
 	if (!recording()) {
 		return false;
 	}

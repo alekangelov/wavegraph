@@ -485,6 +485,9 @@ void WaveGraphServer::_apply_param(Emission &r_em, const String &p_name, const V
 	if (i < 0) {
 		return;
 	}
+	if (live_flag::rolling() && !g_recording_post) {
+		live_flag::posted_input(r_em.handle, p_name, p_value, wgapi.wg_voice_input_type(r_em.voice, i) == WG_INPUT_TRIGGER);
+	}
 	if (live_link::recording() && !g_recording_post) {
 		Dictionary f;
 		f["graph"] = r_em.path;
@@ -532,7 +535,9 @@ void WaveGraphServer::_record_post(const Emission &p_em, const ObjectRec *p_obj,
 	const bool spatial = p_obj && p_obj->kind != KIND_NONE;
 	if (spatial) {
 		live_link::record_moved(p_obj->id, p_obj->position);
-		_record_transform(*p_obj);
+		if (live_link::recording()) {
+			_record_transform(*p_obj);
+		}
 	}
 	const Settings &s = p_obj ? p_obj->settings : defaults_3d;
 	Dictionary settings;
@@ -546,6 +551,7 @@ void WaveGraphServer::_record_post(const Emission &p_em, const ObjectRec *p_obj,
 	Dictionary f;
 	f["graph"] = p_em.path;
 	f["voice"] = p_em.handle;
+	f["trace"] = p_em.trace_id; // its id in WaveGraph.get_voice_trace()
 	if (spatial) {
 		f["object"] = int64_t(p_obj->id);
 	}
@@ -621,7 +627,7 @@ int64_t WaveGraphServer::post(const Variant &p_graph, Node *p_node, const Dictio
 		trace_owner[{ path, em.trace_id }] = obj->label;
 	}
 	posted++;
-	if (live_link::recording()) {
+	if (live_link::tracking()) {
 		_record_post(em, obj, p_params);
 	}
 	const int64_t h = em.handle;
@@ -634,7 +640,7 @@ void WaveGraphServer::_stop_emission(Emission &r_em, double p_fade) {
 		return;
 	}
 	r_em.stopping = true;
-	if (live_link::recording()) {
+	if (live_link::tracking()) {
 		Dictionary f;
 		f["graph"] = r_em.path;
 		f["voice"] = r_em.handle;
@@ -737,6 +743,9 @@ bool WaveGraphServer::fire(const Variant &p_target, const String &p_trigger) {
 		const int32_t i = wgapi.wg_voice_find_input(it->second.voice, name.get_data());
 		if (i < 0 || wgapi.wg_voice_input_type(it->second.voice, i) != WG_INPUT_TRIGGER) {
 			continue;
+		}
+		if (live_flag::rolling()) {
+			live_flag::posted_input(h, p_trigger, true, true);
 		}
 		if (live_link::recording()) {
 			Dictionary f;
@@ -894,6 +903,9 @@ void WaveGraphServer::_forget(int64_t p_handle) {
 			hs.erase(std::remove(hs.begin(), hs.end(), p_handle), hs.end());
 		}
 	}
+	if (live_flag::rolling()) {
+		live_flag::posted_ended(p_handle);
+	}
 	const std::pair<String, int64_t> key(em.path, em.trace_id);
 	if (trace_owner.count(key)) {
 		trace_ended.push_back(key);
@@ -939,7 +951,7 @@ void WaveGraphServer::update(double p_delta) {
 		return;
 	}
 	_read_listeners(true);
-	if (live_link::recording()) {
+	if (live_link::tracking()) {
 		_record_listener();
 	}
 	for (std::unique_ptr<BusOut> &b : buses) {
@@ -958,7 +970,7 @@ void WaveGraphServer::update(double p_delta) {
 				continue;
 			}
 			_read_object(obj, node, delta);
-			if (live_link::recording() && live_link::record_moved(obj.id, obj.position)) {
+			if (live_link::tracking() && live_link::record_moved(obj.id, obj.position)) {
 				_record_transform(obj);
 			}
 		}
@@ -1123,6 +1135,25 @@ Array WaveGraphServer::get_emitters(int32_t p_max) const {
 		out.push_back(d);
 	}
 	return out;
+}
+
+bool WaveGraphServer::get_sound_info(int64_t p_handle, SoundInfo &r_info) const {
+	auto e = emissions.find(p_handle);
+	if (e == emissions.end()) {
+		return false;
+	}
+	auto o = objects.find(e->second.object);
+	if (o != objects.end()) {
+		r_info.object = o->second.label;
+		r_info.kind = o->second.kind == KIND_3D ? "3d" : (o->second.kind == KIND_2D ? "2d" : "none");
+	}
+	r_info.bus = buses[size_t(e->second.bus)]->bus;
+	if (e->second.voice) {
+		r_info.distance = wgapi.wg_voice_get_listener_distance(e->second.voice);
+	}
+	const Vector2 g = get_gains(p_handle);
+	r_info.gain = std::max(double(g.x), double(g.y));
+	return true;
 }
 
 String WaveGraphServer::owner_of(const String &p_graph_path, int64_t p_trace_id) const {

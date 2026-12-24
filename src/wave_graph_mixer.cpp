@@ -418,6 +418,7 @@ void WaveGraphMixer::_ensure_hooked() {
 		root->connect("tree_exiting", callable_mp(this, &WaveGraphMixer::_on_tree_exiting), Object::CONNECT_ONE_SHOT);
 	}
 	hooked = true;
+	wgb::sync_mix_rate(); // the settings came before Godot had an audio server
 	last_ticks_usec = Time::get_singleton()->get_ticks_usec();
 }
 

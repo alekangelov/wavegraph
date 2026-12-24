@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "live_flag.h"
+
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
@@ -32,6 +34,11 @@ extern std::atomic<bool> g_recording;
 inline bool recording() {
 	return g_recording.load(std::memory_order_relaxed);
 }
+// Something wants the events: a capture, or the rolling record of live_flag.h.
+// record_event, record_moved and record_listener_moved feed both.
+inline bool tracking() {
+	return recording() || live_flag::rolling();
+}
 
 // Main thread: registers the debugger capture once, in debug games run from the editor.
 void ensure_registered();
@@ -40,8 +47,9 @@ void record(const String &p_graph, const char *p_kind, const String &p_input, co
 // Captures (README "Captures"): an event with its own fields (graph, voice,
 // object, input, value, position, music, group, ...). p_kind is a literal.
 void record_event(const char *p_kind, const Dictionary &p_fields);
-// True (and remembered) when an object or the listener moved since its last
-// recorded transform: record a "transform" / "listener" event then.
+// True (and remembered) when a capture is recording and an object or the
+// listener moved since its last recorded transform: record a "transform" /
+// "listener" event then.
 bool record_moved(uint64_t p_object, const Vector3 &p_position);
 bool record_listener_moved(const Vector3 &p_position, const Vector3 &p_right, const Vector3 &p_up, const Vector3 &p_back);
 bool start(int32_t p_max_events); // false (and nothing recorded) in release exports

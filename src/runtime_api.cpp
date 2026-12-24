@@ -258,7 +258,12 @@ wg_runtime *rt() {
 
 void sync_mix_rate() {
 	hook_stream_pump();
-	AudioServer *as = AudioServer::get_singleton();
+	// The project's mix settings are applied before Godot makes its audio
+	// server, and only asking for it then prints an error: the first call after
+	// it exists syncs the rate.
+	static bool audio = false;
+	audio = audio || Engine::get_singleton()->has_singleton("AudioServer");
+	AudioServer *as = audio ? AudioServer::get_singleton() : nullptr;
 	if (runtime && as) {
 		const double rate = as->get_mix_rate();
 		if (rate > 0.0 && rate != wgapi.wg_runtime_get_mix_rate(runtime)) {

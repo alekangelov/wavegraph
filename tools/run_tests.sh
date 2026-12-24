@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Runs every WaveGraph test scene headless at 44.1 and 48 kHz output, through
 # the Godot bridge and the WaveGraph runtime (demo/addons/wavegraph/bin/).
-# Usage: tools/run_tests.sh path/to/godot [test_name ...]   (fresh_import: the fresh-project import check)
+# Usage: tools/run_tests.sh path/to/godot [test_name ...]   (fresh_import: the fresh-project import check,
+# mix_start: a project with mix settings starts without errors)
 #
 # A test fails when Godot exits non-zero, or when its output contains a
 # GDScript error (SCRIPT ERROR, Parse Error) or an engine ERROR: line that
@@ -86,7 +87,62 @@ fresh_import_check() {
 if [ "$#" -eq 0 ] || [[ " ${TESTS[*]} " == *" fresh_import "* ]]; then
 	fresh_import_check
 fi
-TESTS=($(printf '%s\n' "${TESTS[@]}" | grep -vx fresh_import || true))
+# A project with res://wavegraph_mix.tres: the settings apply while Godot starts,
+# before it has an audio server. No errors, and the runtime plays at the
+# project's mix rate once there is one.
+mix_start_check() {
+	local dir="$ROOT/build/mix_start_project" out errors pass
+	rm -rf "$dir"
+	mkdir -p "$dir/addons"
+	cp -r "$DEMO/addons/wavegraph" "$dir/addons/"
+	rm -f "$dir/addons/wavegraph/bin/"~*
+	cp "$DEMO/examples/mixing/mix_settings.tres" "$dir/wavegraph_mix.tres"
+	mkdir -p "$dir/examples/mixing"
+	cp "$DEMO/examples/mixing/duck_music_under_dialogue.tres" "$dir/examples/mixing/"
+	printf 'config_version=5\n\n[application]\nconfig/name="mix_start"\nrun/main_scene="res://main.tscn"\n\n[audio]\ndriver/mix_rate=32000\n' > "$dir/project.godot"
+	printf '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="Main" type="Node"]\nscript = ExtResource("1")\n' > "$dir/main.tscn"
+	cat > "$dir/main.gd" <<'EOF'
+extends Node
+
+func _ready() -> void:
+	var graph := WaveGraph.new()
+	var midi := PackedByteArray([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, 12,
+		0, 0x90, 60, 100, 96, 0x80, 60, 0, 0, 0xff, 0x2f, 0])
+	var note := graph.add_node("midi_note", Vector2.ZERO)
+	var osc := graph.add_node("oscillator", Vector2.ZERO)
+	graph.connect_pins(note, "note_on", osc, "play")
+	graph.connect_pins(osc, "audio", graph.add_node("output", Vector2.ZERO), "audio")
+	graph.compile()
+	var frames := WaveGraph.render_midi(midi, graph, {}, 0.5).size()
+	var category := WaveGraphMixer.get_category("dialogue")
+	var ok: bool = AudioServer.get_mix_rate() == 32000.0 and frames == 16000 and category.get("max_voices") == 1
+	print("mix_start ", "PASS" if ok else "FAIL", ": rate %s, %d frames, %s" % [AudioServer.get_mix_rate(), frames, category])
+	get_tree().quit(0 if ok else 1)
+EOF
+	"$GODOT" --headless --path "$dir" --import >/dev/null 2>&1
+	for pass in editor game; do
+		if [ $pass = editor ]; then
+			out=$(timeout 300 "$GODOT" --headless --path "$dir" --editor --quit 2>&1 | tr -d '\r')
+		else
+			out=$(timeout 300 "$GODOT" --headless --path "$dir" --quit-after 600 2>&1 | tr -d '\r')
+			if ! grep -q "mix_start PASS" <<< "$out"; then
+				failed=1; failures+=("[mix_start] the settings or the mix rate didn't arrive")
+				grep "mix_start" <<< "$out"
+			fi
+		fi
+		errors=$(unexpected_errors "$out")
+		if [ -n "$errors" ]; then
+			failed=1; failures+=("[mix_start] starting the $pass printed errors")
+			printf '%s\n' "$errors" | sort | uniq -c | sed 's/^/[mix_start]   /'
+		fi
+	done
+	[ -n "${KEEP_PROJECT:-}" ] || rm -rf "$dir"
+	echo "[mix_start] RESULT done"
+}
+if [ "$#" -eq 0 ] || [[ " ${TESTS[*]} " == *" mix_start "* ]]; then
+	mix_start_check
+fi
+TESTS=($(printf '%s\n' "${TESTS[@]}" | grep -vx -e fresh_import -e mix_start || true))
 
 "$GODOT" --headless --path "$DEMO" --import >/dev/null 2>&1
 

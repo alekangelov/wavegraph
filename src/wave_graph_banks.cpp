@@ -65,7 +65,7 @@ Dictionary WaveGraph::load_bank(const String &p_path) {
 	// Read through Godot's FileAccess: res:// paths work inside an exported
 	// .pck as well as from the project folder, and streamed clips stream from
 	// the same file.
-	wgb::sync_mix_rate(); // a bank is built for one mix rate: check against the real one
+	wgb::sync_mix_rate(); // a bank for another rate is resampled to the real one
 	wg_bank_io io;
 	String why;
 	ERR_FAIL_COND_V_MSG(!open_bank(p_path, io, why), graphs, String("WaveGraph: can't load the bank ") + p_path + String(": ") + why);

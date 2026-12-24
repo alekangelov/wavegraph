@@ -68,6 +68,9 @@ static_assert(sizeof(Vector2) == sizeof(float) * 2, "Vector2 must be two floats 
 
 WaveGraphPlayback::~WaveGraphPlayback() {
 	if (voice) {
+		if (live_flag::rolling() && stream.is_valid()) {
+			live_flag::player_ended(stream->get_path(), wgapi.wg_voice_trace_id(voice));
+		}
 		wgapi.wg_voice_destroy(voice);
 		voice = nullptr;
 	}
@@ -122,6 +125,9 @@ void WaveGraphPlayback::_set_parameter(const StringName &p_name, const Variant &
 	if (live_link::recording() && stream.is_valid()) {
 		live_link::record(stream->get_path(), trigger ? "fire" : "set", String(p_name), p_value);
 	}
+	if (live_flag::rolling() && stream.is_valid() && (!trigger || bool(p_value))) {
+		live_flag::player_input(stream->get_path(), wgapi.wg_voice_trace_id(voice), String(p_name), p_value, trigger, wgapi.wg_voice_is_playing(voice) != 0);
+	}
 	double v = 0.0;
 	if (p_value.get_type() == Variant::BOOL) {
 		v = bool(p_value) ? 1.0 : 0.0;
@@ -158,6 +164,9 @@ void WaveGraphPlayback::fire(const String &p_input) {
 	ERR_FAIL_COND_MSG(wgapi.wg_voice_input_type(voice, i) != WG_INPUT_TRIGGER, String("Input \"") + p_input + String("\" isn't a trigger: set it with parameters/") + p_input + String("."));
 	if (live_link::recording() && stream.is_valid()) {
 		live_link::record(stream->get_path(), "fire", p_input, true);
+	}
+	if (live_flag::rolling() && stream.is_valid()) {
+		live_flag::player_input(stream->get_path(), wgapi.wg_voice_trace_id(voice), p_input, true, true, wgapi.wg_voice_is_playing(voice) != 0);
 	}
 	wgapi.wg_voice_fire(voice, i);
 }
@@ -510,6 +519,15 @@ Dictionary WaveGraph::get_wire_activity() const {
 	return call_runtime("get_wire_activity");
 }
 
+std::string WaveGraph::get_voice_trace_text(int64_t p_from, int64_t p_count) const {
+	wgb::Text out;
+	const std::string args = "[" + std::to_string(p_from) + "," + std::to_string(p_count) + "]";
+	if (!handle || wgapi.wg_graph_call(handle, "get_voice_trace", args.c_str(), out.get()) != WG_OK) {
+		return std::string();
+	}
+	return out.c_str();
+}
+
 Array WaveGraph::get_voice_trace() const {
 	return call_runtime("get_voice_trace");
 }
@@ -522,8 +540,11 @@ void WaveGraph::fire(const String &p_input) {
 	ERR_FAIL_NULL(handle);
 	_sync();
 	const CharString name = p_input.utf8();
-	if (wgapi.wg_graph_fire(handle, name.get_data()) == WG_OK && live_link::recording()) {
+	if (wgapi.wg_graph_fire(handle, name.get_data()) == WG_OK && live_link::tracking()) {
 		live_link::record(get_path(), "fire", p_input, true);
+		if (live_flag::rolling()) {
+			live_flag::graph_fired(get_path(), p_input);
+		}
 	}
 }
 
@@ -772,6 +793,9 @@ Ref<AudioStreamPlayback> WaveGraph::_instantiate_playback() const {
 	if (handle) {
 		_sync();
 		playback->voice = wgapi.wg_voice_create(handle);
+		if (live_flag::rolling() && playback->voice) {
+			live_flag::player_created(get_path(), wgapi.wg_voice_trace_id(playback->voice));
+		}
 	}
 	return playback;
 }
@@ -886,9 +910,12 @@ void WaveGraph::_bind_methods() {
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_record_start", "max_events"), &WaveGraph::live_record_start, DEFVAL(8192));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_record_stop"), &WaveGraph::live_record_stop);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_is_recording"), &WaveGraph::live_is_recording);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("flag_moment", "note"), &WaveGraph::flag_moment, DEFVAL(String()));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("render_capture", "capture", "options"), &WaveGraph::render_capture, DEFVAL(Dictionary()));
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_live_link_port"), &WaveGraph::get_live_link_port);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_link_listen", "port", "lan"), &WaveGraph::live_link_listen, DEFVAL(false));
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("set_live_link_pairing_code", "code"), &WaveGraph::set_live_link_pairing_code);
+	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_live_link_pairing_code"), &WaveGraph::get_live_link_pairing_code);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("live_request", "request"), &WaveGraph::live_request);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("get_clip_length", "path"), &WaveGraph::get_clip_length);
 	ClassDB::bind_static_method("WaveGraph", D_METHOD("clear_clip_cache"), &WaveGraph::clear_clip_cache);

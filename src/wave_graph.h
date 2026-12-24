@@ -168,6 +168,8 @@ public:
 	bool get_inspect() const;
 	Dictionary get_wire_activity() const;
 	Array get_voice_trace() const;
+	// p_count voices from that id on, as the runtime writes them (live_flag.h).
+	std::string get_voice_trace_text(int64_t p_from, int64_t p_count) const;
 	Dictionary get_pin_values() const;
 	void fire(const String &p_input);
 	PackedFloat32Array get_scope(int32_t p_frames) const;
@@ -185,6 +187,10 @@ public:
 	static Error live_record_start(int32_t p_max_events = 8192);
 	static Dictionary live_record_stop();
 	static bool live_is_recording();
+	// "That sounded wrong": sends the last 10 seconds to WaveGraph Studio, like
+	// the flag key (live_flag.h). Returns the flag's number, 0 when Live Link
+	// is off (always in release exports).
+	static int64_t flag_moment(const String &p_note = String());
 	// Replays a capture (live_record_stop, or a .wgcap.json from Studio) offline,
 	// bit for bit: {ok, samples: PackedVector2Array, frames, rate, hash, voices,
 	// musics, events, applied, warnings, summary}. Options: tail, rate,
@@ -198,6 +204,10 @@ public:
 	static void set_global_parameter(const String &p_name, double p_value);
 	static double get_global_parameter(const String &p_name);
 	static Error live_link_listen(int32_t p_port, bool p_lan = false);
+	// With lan, Studio on another machine has to send a code (it's in the
+	// output): this one from the next live_link_listen, or "" for a new one.
+	static void set_live_link_pairing_code(const String &p_code);
+	static String get_live_link_pairing_code(); // "" when none is needed
 	static Dictionary live_request(const Dictionary &p_request);
 	static double get_clip_length(const String &p_path);
 	static void clear_clip_cache();
